@@ -21,7 +21,7 @@ tutorial cells that exercise request handling.
 
 ```elixir
 Mix.install([
-  {:plug, "~> 1.16"},
+  {:plug, ">= 1.20.4 and < 2.0.0"},
   {:doc_shell, "== 2.0.0"}
 ])
 

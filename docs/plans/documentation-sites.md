@@ -153,7 +153,7 @@ fail without a repository token; the enforced coverage floors pass independently
 
 ## Ownership and history
 
-AshOaskit 0.4.5 remains the released adapter baseline in DocShell's development/
+AshOaskit 0.5.0 is the released adapter baseline in DocShell's development/
 test lock; core users do not acquire it. Phoenix Assets has no direct dependency
 on the adapter. PHA.03 admits no shared extension without its separate build-only
 reuse evidence; it is not a source implementation prerequisite.

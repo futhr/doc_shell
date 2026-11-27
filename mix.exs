@@ -76,7 +76,7 @@ defmodule DocShell.MixProject do
       [
         {:jason, "~> 1.4"},
         {:open_api_spex, "~> 3.22.4", only: :test, runtime: false},
-        {:jsv, "~> 0.26.2", only: [:dev, :test], runtime: false},
+        {:jsv, "~> 0.28.1", only: [:dev, :test], runtime: false},
         {:earmark_parser, "~> 1.4"},
         {:yaml_elixir, "~> 2.11"},
         {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
@@ -102,10 +102,10 @@ defmodule DocShell.MixProject do
 
   defp optional_integrations(_) do
     [
-      # Exercise both supported AshOaskit minor lines without imposing its
+      # Exercise the current AshOaskit adapter without imposing its
       # dependency tree on consumers of the runtime adapter.
-      {:ash_oaskit, "~> 0.3 or ~> 0.4.1", only: [:dev, :test], runtime: false},
-      {:plug, "~> 1.16", optional: true}
+      {:ash_oaskit, "~> 0.5.0", only: [:dev, :test], runtime: false},
+      {:plug, ">= 1.20.4 and < 2.0.0", optional: true}
     ]
   end
 

@@ -51,14 +51,14 @@ def deps do
   [
     {:doc_shell, "~> 2.0.0"},
     # Derive the OpenAPI document from Ash domains
-    {:ash_oaskit, "~> 0.4.5"},
+    {:ash_oaskit, "~> 0.5.0"},
     # Serve artifacts over HTTP
-    {:plug, "~> 1.16"}
+    {:plug, ">= 1.20.4 and < 2.0.0"}
   ]
 end
 ```
 
-AshOaskit 0.4.5 is the current released adapter baseline and is already selected
+AshOaskit 0.5.0 is the current released adapter baseline and is already selected
 by this checkout's development/test lock. Hosts install it explicitly; DocShell's
 production requirements do not install AshOaskit. The
 [qualification record](docs/plans/documentation-sites.md#ownership-and-history)

@@ -13,8 +13,8 @@ defmodule ConsumerSmoke.MixProject do
   defp integration do
     case System.fetch_env!("DOC_SHELL_INTEGRATION") do
       "core" -> []
-      "plug" -> [{:plug, "~> 1.16"}]
-      "ash" -> [{:ash_oaskit, "~> 0.4.1"}]
+      "plug" -> [{:plug, ">= 1.20.4 and < 2.0.0"}]
+      "ash" -> [{:ash_oaskit, "~> 0.5.0"}]
     end
   end
 

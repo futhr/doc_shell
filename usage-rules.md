@@ -7,7 +7,8 @@ and publishes static output. The host supplies the visual renderer, site
 structure, authorization policy, tenancy, branding, and deployment.
 
 Requires Elixir 1.20 or later. Install `ash_oaskit`, `open_api_spex`, or `plug`
-when the host uses the corresponding optional integration.
+when the host uses the corresponding optional integration. HTTP serving requires
+Plug 1.20.4 or later in the 1.x series.
 
 The [coordinated completion checklist](https://github.com/futhr/doc_shell/blob/main/docs/plans/documentation-sites.md#coordinated-completion)
 maps implemented APIs to automated contract, regression, browser and package
@@ -27,8 +28,8 @@ DocShell to infer routes. Static export forwards settings through
 `Renderer.Context.presentation` and applies the explicit robots.txt rules.
 These APIs require DocShell 2.0.0 or later.
 
-For the AshOaskit adapter, current host guidance selects `{:ash_oaskit, "~> 0.4.5"}`.
-Hex has released 0.4.5 and this checkout already locks it for development/tests.
+For the AshOaskit adapter, current host guidance selects `{:ash_oaskit, "~> 0.5.0"}`.
+Hex has released 0.5.0 and this checkout already locks it for development/tests.
 Retain the actual resolved dependency cohort in adapter/package evidence; this
 does not impose AshOaskit on core consumers or qualify every older version in
 the development dependency range.
