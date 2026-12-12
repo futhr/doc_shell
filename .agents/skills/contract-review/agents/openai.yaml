@@ -1,0 +1,3 @@
+interface:
+  display_name: "DocShell Contract Review"
+  short_description: "Check DocShell releases, JSON output and consumer behavior"

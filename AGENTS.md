@@ -64,6 +64,9 @@ mix check
 Shared skills live in tracked `.agents/skills/<name>/SKILL.md`. Automatically
 select matching descriptions and read the selected bodies before proceeding;
 users do not invoke skills manually. Keep implicit invocation enabled.
+Use [contract-review](.agents/skills/contract-review/SKILL.md) for release
+compatibility, adapter or projection behavior, performance comparisons and
+consumer drift. Skip it for routine copy edits.
 Use [security-review](.agents/skills/security-review/SKILL.md) for requested
 security audits or changed import, artifact/path, cache or serving-gate
 boundaries. Keep consumer identity and renderer policy at their existing owners.
