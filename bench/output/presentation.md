@@ -1,10 +1,9 @@
 Benchmark
 
-Projection runs once per build over every entry at once, so it scales with
-the size of the documentation set rather than with any one document.
-Validation is measured alongside it because graph-backed hosts pay for it
-on every projector call — it reads a fixed 100-entry presentation and so
-does not vary with the input.
+Each input pairs a set of extracted entries with its prebuilt presentation.
+Projection constructs navigation, search and content from those entries.
+Validation checks the matching presentation at the same document count.
+Fixture preparation runs outside the timed functions.
 
 
 ## System
@@ -70,20 +69,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap; text-align: right">7.20 K</td>
-    <td style="white-space: nowrap; text-align: right">0.139 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.64%</td>
-    <td style="white-space: nowrap; text-align: right">0.139 ms</td>
-    <td style="white-space: nowrap; text-align: right">0.175 ms</td>
+    <td style="white-space: nowrap; text-align: right">10.03 K</td>
+    <td style="white-space: nowrap; text-align: right">99.66 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.99%</td>
+    <td style="white-space: nowrap; text-align: right">97.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">121.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap; text-align: right">0.72 K</td>
-    <td style="white-space: nowrap; text-align: right">1.39 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.33%</td>
-    <td style="white-space: nowrap; text-align: right">1.38 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.48 ms</td>
+    <td style="white-space: nowrap; text-align: right">7.94 K</td>
+    <td style="white-space: nowrap; text-align: right">125.94 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.01%</td>
+    <td style="white-space: nowrap; text-align: right">123.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">154.59 &micro;s</td>
   </tr>
 
 </table>
@@ -98,14 +97,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap;text-align: right">7.20 K</td>
+    <td style="white-space: nowrap;text-align: right">10.03 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap; text-align: right">0.72 K</td>
-    <td style="white-space: nowrap; text-align: right">9.99x</td>
+    <td style="white-space: nowrap; text-align: right">7.94 K</td>
+    <td style="white-space: nowrap; text-align: right">1.26x</td>
   </tr>
 
 </table>
@@ -122,13 +121,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap">0.0683 MB</td>
+    <td style="white-space: nowrap">34.12 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap">2.27 MB</td>
-    <td>33.24x</td>
+    <td style="white-space: nowrap">230.54 KB</td>
+    <td>6.76x</td>
   </tr>
 </table>
 
@@ -149,21 +148,21 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap; text-align: right">721.85</td>
-    <td style="white-space: nowrap; text-align: right">1.39 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.74%</td>
-    <td style="white-space: nowrap; text-align: right">1.38 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.48 ms</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap; text-align: right">995.38</td>
+    <td style="white-space: nowrap; text-align: right">1.00 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.55%</td>
+    <td style="white-space: nowrap; text-align: right">0.99 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.17 ms</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap; text-align: right">705.41</td>
-    <td style="white-space: nowrap; text-align: right">1.42 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.09%</td>
-    <td style="white-space: nowrap; text-align: right">1.40 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.68 ms</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap; text-align: right">788.42</td>
+    <td style="white-space: nowrap; text-align: right">1.27 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.05%</td>
+    <td style="white-space: nowrap; text-align: right">1.26 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.46 ms</td>
   </tr>
 
 </table>
@@ -177,15 +176,15 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap;text-align: right">721.85</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap;text-align: right">995.38</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap; text-align: right">705.41</td>
-    <td style="white-space: nowrap; text-align: right">1.02x</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap; text-align: right">788.42</td>
+    <td style="white-space: nowrap; text-align: right">1.26x</td>
   </tr>
 
 </table>
@@ -201,14 +200,14 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap">2.27 MB</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap">0.35 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap">0.70 MB</td>
-    <td>0.31x</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap">2.27 MB</td>
+    <td>6.54x</td>
   </tr>
 </table>
 
@@ -229,21 +228,21 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap; text-align: right">723.32</td>
-    <td style="white-space: nowrap; text-align: right">1.38 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.09%</td>
-    <td style="white-space: nowrap; text-align: right">1.38 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.50 ms</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap; text-align: right">148.49</td>
+    <td style="white-space: nowrap; text-align: right">6.73 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.33%</td>
+    <td style="white-space: nowrap; text-align: right">6.68 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.42 ms</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap; text-align: right">114.32</td>
-    <td style="white-space: nowrap; text-align: right">8.75 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;14.26%</td>
-    <td style="white-space: nowrap; text-align: right">8.16 ms</td>
-    <td style="white-space: nowrap; text-align: right">10.38 ms</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap; text-align: right">82.29</td>
+    <td style="white-space: nowrap; text-align: right">12.15 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.36%</td>
+    <td style="white-space: nowrap; text-align: right">11.64 ms</td>
+    <td style="white-space: nowrap; text-align: right">13.76 ms</td>
   </tr>
 
 </table>
@@ -257,15 +256,15 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap;text-align: right">723.32</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap;text-align: right">148.49</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap; text-align: right">114.32</td>
-    <td style="white-space: nowrap; text-align: right">6.33x</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap; text-align: right">82.29</td>
+    <td style="white-space: nowrap; text-align: right">1.8x</td>
   </tr>
 
 </table>
@@ -281,13 +280,13 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">GraphProjector.validate/1</td>
-    <td style="white-space: nowrap">2.27 MB</td>
+    <td style="white-space: nowrap">StaticGenerator.project/1</td>
+    <td style="white-space: nowrap">1.77 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">StaticGenerator.project/1</td>
-    <td style="white-space: nowrap">3.53 MB</td>
-    <td>1.55x</td>
+    <td style="white-space: nowrap">GraphProjector.validate/1</td>
+    <td style="white-space: nowrap">11.38 MB</td>
+    <td>6.42x</td>
   </tr>
 </table>
