@@ -33,7 +33,7 @@ defmodule DocShell.Config do
   | `:domains` | `[]` | Ash domains, for the AshOaskit adapter. |
   | `:title` | `"Documentation"` | API title in the OpenAPI `info` block. |
   | `:api_version` | `"0.1.0"` | API version in the OpenAPI `info` block. |
-  | `:security_schemes` | `%{}` | OpenAPI `components.securitySchemes`. |
+  | `:security_schemes` | `%{}` | Passed to the adapter. The AshOaskit placeholder includes these in `components.securitySchemes`. |
   | `:presentation_source` | `StaticGenerator` | Module producing navigation, search, and content. |
   | `:path_builder` | unset | Function from entry to path; overrides `/docs/{kind}/{id}`. |
   | `:skip_empty` | `true` | Drop entries with no content from the presentation. |

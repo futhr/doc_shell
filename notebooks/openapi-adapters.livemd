@@ -127,10 +127,11 @@ config :doc_shell,
 ```
 
 Add `{:ash_oaskit, "~> 0.5.0"}` to the host's dependencies when using real Ash
-domains. DocShell keeps the dependency optional and resolves it at runtime.
+domains. DocShell resolves AshOaskit at runtime.
 
-With no domains configured, the adapter returns a valid empty document. That is
-useful while wiring a host incrementally.
+With no domains configured, the adapter returns an OpenAPI 3.1 document
+with empty paths. The placeholder uses the title, API version and security
+schemes supplied by the host.
 
 ```elixir
 {:ok, ash_placeholder_result} =
@@ -149,7 +150,9 @@ Map.take(ash_placeholder_result.openapi, ["openapi", "info", "components", "path
 If domains are configured but AshOaskit is not installed, the adapter returns
 `{:error, :ash_oaskit_not_available}`.
 
-Pass AshOaskit-specific options through `:open_api_options`:
+With a domain configured, `:version` in `:open_api_options` selects the
+OpenAPI format. The separate `:api_version` setting appears in `info.version`.
+The following example limits the initial resource set to JSON:API routes.
 
 ```text
 config :doc_shell,
@@ -279,13 +282,21 @@ or a non-OpenAPI document.
 Adapter output must be JSON-encodable without duplicate encoded object keys.
 For collection builds, the synthetic API document uses the reserved ID `openapi`.
 Malformed adapter values must return a tagged build error in both ordinary and
-collection modes. The foundation hardening plan tracks these acceptance checks.
+collection modes.
 
 ## Error vocabulary
 
-These are the common errors from `DocShell.Generate.OpenApi.extract/2`:
+A module can export `load/1` and still return the wrong shape. Compare the
+error for that callback with the error for a missing function.
 
 ```elixir
+defmodule DocShellLivebook.MalformedAdapter do
+  def load(_opts), do: {:ok, []}
+end
+
+{:error, :invalid_openapi_source} =
+  DocShell.Generate.OpenApi.extract(DocShellLivebook.MalformedAdapter, [])
+
 %{
   missing_adapter_module: DocShell.Generate.OpenApi.extract(Nonexistent.OpenApiAdapter, []),
   loaded_module_without_load_callback: DocShell.Generate.OpenApi.extract(String, []),
@@ -299,8 +310,6 @@ These are the common errors from `DocShell.Generate.OpenApi.extract/2`:
 }
 ```
 
-Interpret them as follows:
-
 | Error | Cause |
 | --- | --- |
 | `{:error, :nofile}` | The adapter module could not be loaded |
@@ -310,11 +319,10 @@ Interpret them as follows:
 | `{:error, {:openapi_adapter_failed, message}}` | The adapter raised |
 | any other `{:error, reason}` | The adapter returned its own error |
 
-## Optional dependency rule
+## Optional dependencies
 
-Adapters for optional libraries must check availability at runtime. A compile
-time reference to a library the host did not install produces warnings, and this
-project compiles with `--warnings-as-errors`.
+Resolve optional libraries at runtime so the adapter compiles in applications
+that omit them.
 
 ```text
 defmodule DocShellLivebook.OptionalLibraryAdapter do
@@ -322,9 +330,10 @@ defmodule DocShellLivebook.OptionalLibraryAdapter do
 
   @impl true
   def load(opts) do
-    if Code.ensure_loaded?(SomeSpecLibrary) and
-         function_exported?(SomeSpecLibrary, :spec, 1) do
-      {:ok, SomeSpecLibrary.spec(opts)}
+    library = SomeSpecLibrary
+
+    if Code.ensure_loaded?(library) and function_exported?(library, :spec, 1) do
+      {:ok, library.spec(opts)}
     else
       {:error, :some_spec_library_not_available}
     end

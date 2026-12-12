@@ -428,7 +428,13 @@ capability.
 
 - Implement `c:DocShell.Generate.OpenApi.Adapter.load/1` for a new OpenAPI
   source. Return `{:ok, map}` with an `openapi` key of `"3.0.x"`, `"3.1.x"`, or `"3.2.x"`,
-  or `{:error, reason}` with a reason worth reading in a failed build.
+  or `{:error, reason}` explaining the failure. A missing `load/1` returns
+  `{:error, :invalid_adapter}`. A malformed return value produces
+  `{:error, :invalid_openapi_source}`.
+
+- Pass adapter overrides in `:open_api_options`. With Ash domains, `:version`
+  selects the OpenAPI format and `:api_version` sets `info.version`. With
+  no domains the AshOaskit adapter uses its OpenAPI 3.1 placeholder.
 
 - Implement `c:DocShell.Generate.Changelog.Source.load/1` for a new
   release-note source. Return validated DocShell changelog entries, or fetch

@@ -1,11 +1,9 @@
 defmodule DocShell.Generate.OpenApi.Adapters.AshOaskit do
   @moduledoc """
-  Derives the OpenAPI document from Ash domains, via AshOaskit.
+  Generates an OpenAPI document from Ash domains using [AshOaskit](https://hexdocs.pm/ash_oaskit).
 
-  For an Ash application the API description already exists — it is implied by
-  the resources, actions, and JSON:API routes. [AshOaskit](https://hexdocs.pm/ash_oaskit)
-  turns that into an OpenAPI 3.0 or 3.1 document, and this adapter hands the
-  result to the build:
+  Install `:ash_oaskit` in the host application and configure the domains
+  you want to document.
 
       config :doc_shell,
         open_api_adapter: DocShell.Generate.OpenApi.Adapters.AshOaskit,
@@ -13,29 +11,18 @@ defmodule DocShell.Generate.OpenApi.Adapters.AshOaskit do
         title: "My API",
         api_version: "1.0.0"
 
-  Anything in `:open_api_options` is merged over those keys and passed through,
-  so AshOaskit settings DocShell knows nothing about — `:version`,
-  `:resource_scope`, `:servers` — still reach it.
+  Options in `:open_api_options` override the build's adapter defaults.
+  For example, `open_api_options: [version: "3.0", resource_scope: :routed]`
+  selects OpenAPI 3.0 and starts with resources that contribute JSON:API
+  routes. `:api_version` sets the version of the API in `info.version`.
 
-  ## When AshOaskit is not installed
+  With an empty domain list, the adapter returns a placeholder OpenAPI 3.1
+  document with the configured title, API version and security schemes.
+  This case does not load AshOaskit.
 
-  It is an optional dependency, and this module compiles and loads whether or
-  not it is present. `AshOaskit` is looked up at runtime rather than referenced
-  at compile time, so a host that never configures this adapter carries no
-  dependency on Ash at all.
-
-  With no domains configured there is nothing to introspect, and the adapter
-  returns a valid empty OpenAPI 3.1 document carrying the configured title,
-  version, and security schemes. That keeps a documentation site from breaking
-  its API section while the first domain is still being wired up.
-
-  With domains configured but AshOaskit missing, the adapter returns
-  `{:error, :ash_oaskit_not_available}` — the host asked for something it
-  cannot have, and saying so beats emitting an empty document that looks like
-  an API with no endpoints.
-
-  A failure inside AshOaskit surfaces as
-  `{:error, {:ash_oaskit_spec_failed, message}}`.
+  With domains configured, the adapter calls `AshOaskit.spec/1` at runtime.
+  A missing dependency returns `{:error, :ash_oaskit_not_available}`.
+  A raised exception returns `{:error, {:ash_oaskit_spec_failed, message}}`.
   """
 
   @behaviour DocShell.Generate.OpenApi.Adapter

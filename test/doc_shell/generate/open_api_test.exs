@@ -9,11 +9,11 @@ defmodule DocShell.Generate.OpenApiTest do
 
   doctest DocShell.Generate.OpenApi
 
-  defmodule BadShapeAdapter do
+  defmodule ReplyAdapter do
     @behaviour DocShell.Generate.OpenApi.Adapter
 
     @impl DocShell.Generate.OpenApi.Adapter
-    def load(_), do: {:ok, "not a map"}
+    def load(opts), do: Keyword.fetch!(opts, :reply)
   end
 
   defmodule RaisingAdapter do
@@ -35,12 +35,17 @@ defmodule DocShell.Generate.OpenApiTest do
       assert {:ok, ^spec} = OpenApi.extract(RawJson, spec: spec)
     end
 
-    test "rejects an adapter that does not export load/1" do
+    test "distinguishes an unavailable module from a missing callback" do
+      assert {:error, :nofile} = OpenApi.extract(__MODULE__.MissingAdapter, [])
       assert {:error, :invalid_adapter} = OpenApi.extract(Enum, [])
     end
 
-    test "rejects an adapter whose load/1 returns a non-map spec" do
-      assert {:error, :invalid_openapi_source} = OpenApi.extract(BadShapeAdapter, [])
+    test "reports a malformed reply even when the callback returns false" do
+      for reply <- [false, nil, :ok, {:ok, "not a map"}, {:ok, []}] do
+        assert {:error, :invalid_openapi_source} = OpenApi.extract(ReplyAdapter, reply: reply)
+      end
+
+      assert {:error, false} = OpenApi.extract(ReplyAdapter, reply: {:error, false})
     end
 
     test "normalizes an adapter exception into an error tuple" do

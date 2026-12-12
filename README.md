@@ -617,8 +617,15 @@ adapter handles its source library. Three are included:
 | `Adapters.OpenApiSpex` | An existing [OpenApiSpex](https://hexdocs.pm/open_api_spex) module |
 | `Adapters.RawJson` | A map, or a JSON file on disk |
 
-Both library-backed adapters resolve their dependency at runtime. Hosts install
-the library they use. A custom adapter implements one callback; see the
+Install the library your adapter calls. For a custom source, implement
+`load/1` from `DocShell.Generate.OpenApi.Adapter`. A missing callback returns
+`{:error, :invalid_adapter}`. A callback that returns anything other than
+`{:ok, map}` or `{:error, reason}` produces `{:error, :invalid_openapi_source}`.
+
+Adapter options in `:open_api_options` take precedence over the build settings.
+For an Ash domain, `version: "3.0"` selects the OpenAPI format while
+`api_version: "2.0"` sets `info.version`. An empty domain list always produces
+the OpenAPI 3.1 placeholder. See the
 [OpenAPI adapters notebook](notebooks/openapi-adapters.livemd).
 
 ### OpenAPI version support
