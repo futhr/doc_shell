@@ -53,23 +53,19 @@ defmodule DocShell.MixProject do
 
   defp dialyzer do
     [
-      # Test fixtures implement the optional AshOaskit adapter and are included
-      # in the test analysis even though those dependencies are runtime-false.
-      plt_add_apps: [
-        :ash,
-        :ash_oaskit,
-        :ex_unit,
-        :mix,
-        :open_api_spex,
-        :spark,
-        :splode
-      ],
+      plt_add_apps: [:mix | fixture_apps(Mix.env())],
       plt_local_path: "priv/plts",
       plt_core_path: "priv/plts",
       flags: [:error_handling, :unknown],
       ignore_warnings: ".dialyzer_ignore.exs"
     ]
   end
+
+  # Only the test environment compiles the adapter and artifact fixtures.
+  defp fixture_apps(:test),
+    do: [:ash, :ash_oaskit, :ex_unit, :jsv, :open_api_spex, :spark, :splode]
+
+  defp fixture_apps(_), do: []
 
   defp deps do
     optional_integrations(Mix.env()) ++
