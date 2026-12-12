@@ -1,4 +1,6 @@
 alias DocShell.Generate.Collection
+alias DocShell.Generate.OpenApi
+alias DocShell.Generate.OpenApi.Adapters.AshOaskit
 alias DocShell.Json.Canonical
 
 defmodule ConsumerSiteSource do
@@ -136,7 +138,23 @@ site_dir = Path.join(File.cwd!(), "site")
 true = File.regular?(Path.join(site_dir, "docs/start/index.html"))
 {:ok, _fixture} = DocShell.Presentation.Conformance.fixture()
 
-expected_web = System.fetch_env!("DOC_SHELL_INTEGRATION") != "core"
+integration = System.fetch_env!("DOC_SHELL_INTEGRATION")
+domains = [DocShell.OpenApiFixtures.Domain]
+
+if integration == "ash" do
+  for {version, expected, name_schema} <- [
+        {"3.0", "3.0.3", %{"type" => "string", "nullable" => true}},
+        {"3.1", "3.1.0", %{"type" => ["string", "null"]}}
+      ] do
+    {:ok, spec} = OpenApi.extract(AshOaskit, domains: domains, version: version)
+    ^expected = spec["openapi"]
+    ^name_schema = spec["components"]["schemas"]["ResourceAttributes"]["properties"]["name"]
+  end
+else
+  {:error, :ash_oaskit_not_available} = OpenApi.extract(AshOaskit, domains: domains)
+end
+
+expected_web = integration != "core"
 ^expected_web = Code.ensure_loaded?(DocShell.Web.Plug)
 ^expected_web = Code.ensure_loaded?(DocShell.Web.Controller)
 ^expected_web = Code.ensure_loaded?(DocShell.Web.Response)

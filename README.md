@@ -810,9 +810,10 @@ configured checks unless you explicitly request a narrower run.
 ### Package consumer checks
 
 Packaged consumer tests unpack a Hex archive into fresh projects. They check
-canonical fixtures, multi-release build/import, and cache snapshots for core,
-Plug, and Ash hosts without changing this repository's dependency lock or
-release refs.
+canonical fixtures, multi-release builds, collection imports and cache
+snapshots. The Ash host checks a real resource's nullable field in OpenAPI 3.0
+and 3.1. The core and Plug hosts check that requesting Ash domains without
+AshOaskit returns `:ash_oaskit_not_available`.
 
 ```sh
 scripts/consumer_smoke.sh # locked dependency set (the CI default)

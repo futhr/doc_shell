@@ -21,6 +21,11 @@ for integration in core plug ash; do
   if [[ "$dependency_mode" == locked ]]; then
     cp "$repo_dir/mix.lock" "$consumer_dir/mix.lock"
   fi
+  if [[ "$integration" == ash ]]; then
+    mkdir -p "$consumer_dir/lib" "$consumer_dir/config"
+    cp "$repo_dir/test/support/ash_domain.ex" "$consumer_dir/lib/"
+    printf 'import Config\nconfig :ash, default_string_length_count: :codepoints\n' > "$consumer_dir/config/config.exs"
+  fi
   cp "$repo_dir/scripts/consumer/mix.exs" "$consumer_dir/mix.exs"
   cp "$repo_dir/scripts/consumer/smoke.exs" "$consumer_dir/smoke.exs"
   (
