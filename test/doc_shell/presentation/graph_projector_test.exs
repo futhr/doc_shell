@@ -312,4 +312,26 @@ defmodule DocShell.Presentation.GraphProjectorTest do
                  backlinks: %{"a" => [%{origin | id: "a"}]}
              })
   end
+
+  test "backlink origins agree with paths known only through search" do
+    origin = %Backlink{id: "a", title: "A", path: "/a"}
+    search = %SearchEntry{id: "a", title: "A", path: "/a", content: "Body"}
+
+    base = %{
+      schema_version: DocShell.schema_version(),
+      navigation: [],
+      search: [search],
+      content: %{"a" => [], "target" => []},
+      backlinks: %{}
+    }
+
+    assert {:ok, ^base} = GraphProjector.validate(base)
+    assert {:ok, _} = GraphProjector.validate(%{base | backlinks: %{"target" => [origin]}})
+
+    assert {:error, {:invalid_presentation, {:path_mismatch, "a", "/a", "/other"}}} =
+             GraphProjector.validate(%{
+               base
+               | backlinks: %{"target" => [%{origin | path: "/other"}]}
+             })
+  end
 end

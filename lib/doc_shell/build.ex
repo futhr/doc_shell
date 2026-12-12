@@ -81,6 +81,7 @@ defmodule DocShell.Build do
   alias DocShell.Generate.Livebooks
   alias DocShell.Generate.OpenApi
   alias DocShell.Presentation.GraphProjector
+  alias DocShell.Presentation.Source
   alias DocShell.Presentation.StaticGenerator
 
   @doc """
@@ -134,13 +135,16 @@ defmodule DocShell.Build do
       |> put_option(config, :search_tokens)
       |> put_option(config, :search_members)
 
-    with :ok <- DocShell.Presentation.Source.validate_ids(entries) do
-      with {:ok, presentation} <- GraphProjector.project(source, opts),
-           :ok <- validate_collection_projection(config[:collection], entries, presentation) do
-        {:ok, presentation}
-      end
+    with :ok <- validate_projector_input(source, entries),
+         {:ok, presentation} <- GraphProjector.project(source, opts),
+         :ok <- validate_collection_projection(config[:collection], entries, presentation) do
+      {:ok, presentation}
     end
   end
+
+  # StaticGenerator checks IDs before filtering, including when called directly.
+  defp validate_projector_input(StaticGenerator, _), do: :ok
+  defp validate_projector_input(_, entries), do: Source.validate_ids(entries)
 
   defp validate_collection_projection(nil, _, _), do: :ok
 

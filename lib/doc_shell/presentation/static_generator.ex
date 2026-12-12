@@ -290,14 +290,16 @@ defmodule DocShell.Presentation.StaticGenerator do
   @block_tags ~w(address article aside blockquote dd div dl dt figcaption figure footer
                   form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table td th tr ul)
 
-  defp ast_text(nodes) when is_list(nodes), do: Enum.map_join(nodes, &ast_text/1)
-  defp ast_text(%{"tag" => "br"}), do: "\n"
-  defp ast_text(%{"tag" => "img", "attrs" => attrs}), do: Map.get(attrs, "alt", "")
+  defp ast_text(nodes), do: :erlang.iolist_to_binary(text_parts(nodes))
 
-  defp ast_text(%{"tag" => tag, "content" => content}) when tag in @block_tags,
-    do: ast_text(content) <> "\n"
+  defp text_parts(nodes) when is_list(nodes), do: Enum.map(nodes, &text_parts/1)
+  defp text_parts(%{"tag" => "br"}), do: "\n"
+  defp text_parts(%{"tag" => "img", "attrs" => attrs}), do: to_string(Map.get(attrs, "alt", ""))
 
-  defp ast_text(%{"content" => content}), do: ast_text(content)
-  defp ast_text(text) when is_binary(text), do: text
-  defp ast_text(_), do: ""
+  defp text_parts(%{"tag" => tag, "content" => content}) when tag in @block_tags,
+    do: [text_parts(content), "\n"]
+
+  defp text_parts(%{"content" => content}), do: text_parts(content)
+  defp text_parts(text) when is_binary(text), do: text
+  defp text_parts(_), do: ""
 end

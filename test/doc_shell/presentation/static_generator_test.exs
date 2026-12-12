@@ -36,6 +36,13 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
       assert {:ok, ^presentation} = GraphProjector.validate(presentation)
     end
 
+    test "an empty input produces all three empty indexes" do
+      assert {:ok, presentation} = StaticGenerator.project(entries: [])
+      assert presentation.navigation == []
+      assert presentation.search == []
+      assert presentation.content == %{}
+    end
+
     test "rejects a non-list entries option" do
       assert {:error, :entries_must_be_a_list} = StaticGenerator.project(entries: :nope)
     end
@@ -53,7 +60,7 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
       }
 
       assert {:ok, %{search: [search]}} = StaticGenerator.project(entries: [entry])
-      assert search.content =~ "Body"
+      assert search.content == "Body"
     end
 
     test "passes audience and locale from entry meta into search entries" do
@@ -325,7 +332,7 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
 
     # IDs are unique, but equal kind/title pairs remain valid inputs.
     defp entries_generator do
-      map(list_of(entry_generator(), max_length: 10), fn entries ->
+      map(list_of(entry_generator(), min_length: 1, max_length: 10), fn entries ->
         Enum.uniq_by(entries, & &1["id"])
       end)
     end
@@ -352,11 +359,12 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
 
     property "every entry appears exactly once in each index" do
       check all(entries <- entries_generator()) do
-        {:ok, presentation} = StaticGenerator.project(entries: entries)
-        ids = Enum.map(entries, & &1["id"])
+        assert {:ok, presentation} = StaticGenerator.project(entries: entries)
+        ids = Enum.sort(Enum.map(entries, & &1["id"]))
 
-        assert length(presentation.navigation) == length(ids)
-        assert MapSet.new(Map.keys(presentation.content)) == MapSet.new(ids)
+        assert Enum.sort(Enum.map(presentation.navigation, & &1.id)) == ids
+        assert Enum.sort(Enum.map(presentation.search, & &1.id)) == ids
+        assert presentation.content == Map.new(entries, &{&1["id"], &1["ast"]})
       end
     end
 
@@ -368,20 +376,24 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
             path_builder: fn entry -> "/handbook/" <> entry["id"] end
           )
 
-        assert Enum.all?(presentation.navigation, &String.starts_with?(&1.path, "/handbook/"))
-        assert Enum.all?(presentation.search, &String.starts_with?(&1.path, "/handbook/"))
+        expected = Map.new(entries, &{&1["id"], "/handbook/" <> &1["id"]})
+        assert Map.new(presentation.navigation, &{&1.id, &1.path}) == expected
+        assert Map.new(presentation.search, &{&1.id, &1.path}) == expected
       end
     end
 
-    property "requested search tokens are lowercase and free of punctuation" do
+    property "requested search tokens preserve every word in paragraph order" do
       check all(entries <- entries_generator()) do
-        {:ok, presentation} = StaticGenerator.project(entries: entries, search_tokens: true)
+        assert {:ok, presentation} =
+                 StaticGenerator.project(entries: entries, search_tokens: true)
 
-        for search <- presentation.search, token <- search.tokens do
-          assert token == String.downcase(token)
-          assert token =~ ~r/^[[:alnum:]_]+$/u
-        end
+        expected = Map.new(entries, &{&1["id"], paragraph_words(&1["ast"])})
+        assert Map.new(presentation.search, &{&1.id, &1.tokens}) == expected
       end
+    end
+
+    defp paragraph_words(nodes) do
+      Enum.map(nodes, fn %{"content" => [word]} -> String.downcase(word) end)
     end
 
     property "ordering is stable regardless of input order" do
@@ -389,7 +401,7 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
         {:ok, forwards} = StaticGenerator.project(entries: entries)
         {:ok, backwards} = StaticGenerator.project(entries: Enum.reverse(entries))
 
-        assert Enum.map(forwards.navigation, & &1.id) == Enum.map(backwards.navigation, & &1.id)
+        assert forwards === backwards
       end
     end
   end
@@ -430,6 +442,25 @@ defmodule DocShell.Presentation.StaticGeneratorTest do
     entry = %{"id" => "x", "title" => "X", "kind" => "guide", "ast" => ast}
     assert {:ok, %{search: [search]}} = StaticGenerator.project(entries: [entry])
     assert search.content == "unbreakable\nsecond\nline\nImage"
+  end
+
+  test "search keeps inline words together and tokenizes punctuation and non-ASCII text" do
+    {:ok, ast} = DocShell.Ast.from_markdown("Ång**ström**, API_v2!\n\n東京 / API_v2")
+    entry = %{"id" => "x", "title" => "X", "kind" => "guide", "ast" => ast}
+
+    assert {:ok, %{search: [search]}} =
+             StaticGenerator.project(entries: [entry], search_tokens: true)
+
+    assert search.content == "Ångström, API_v2!\n東京 / API_v2"
+    assert search.tokens == ["ångström", "api_v2", "東京", "api_v2"]
+  end
+
+  test "nested blocks preserve separators and image alt text is rendered as text" do
+    image = %{"tag" => "img", "attrs" => %{"alt" => 65}, "content" => [], "meta" => %{}}
+    quote = %{"tag" => "blockquote", "attrs" => %{}, "content" => body("quoted"), "meta" => %{}}
+    entry = %{"id" => "pic", "title" => "Photo", "kind" => "guide", "ast" => [quote, image]}
+    assert {:ok, %{search: [search]}} = StaticGenerator.project(entries: [entry])
+    assert search.content == "quoted\n\n65"
   end
 
   test "evaluates each path callback once and reuses its result" do

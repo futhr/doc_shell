@@ -239,6 +239,27 @@ defmodule DocShell.BuildTest do
              Artifact.read(Path.join(public, "changelog.json"))
   end
 
+  test "both the default and custom projectors reject duplicate IDs before filtering" do
+    root = tmp_dir!()
+    first = Path.join(root, "first.md")
+    second = Path.join(root, "second.md")
+    File.write!(first, "---\nid: intro\n---\n")
+    File.write!(second, "---\nid: intro\n---\n# Introduction")
+
+    for source <- [nil, FixedProjector] do
+      assert {:error, {:duplicate_document_id, "intro", [^first, ^second]}} =
+               Build.run(
+                 write: false,
+                 modules: [],
+                 guide_bases: [root],
+                 livebook_base: "missing",
+                 changelog_source: nil,
+                 presentation_source: source,
+                 path_builder: fn _ -> flunk("built a path for a duplicate ID") end
+               )
+    end
+  end
+
   test "an invalid host projector fails the build rather than writing bad artifacts" do
     {public, private, _} = dirs("bad-projector")
 
@@ -254,6 +275,7 @@ defmodule DocShell.BuildTest do
     opts = [path_builder: nil, presentation_source: nil] ++ base_opts(public, private)
     {:ok, result} = Build.run(opts)
 
+    assert Enum.any?(result.presentation.navigation, &(&1.path == "/docs/module/DocShell.Ast"))
     assert Enum.all?(result.presentation.navigation, &String.starts_with?(&1.path, "/docs/"))
   end
 
@@ -265,7 +287,10 @@ defmodule DocShell.BuildTest do
 
     {:ok, result} = Build.run(opts)
 
-    assert Enum.all?(result.presentation.navigation, &String.starts_with?(&1.path, "/handbook/"))
+    for index <- [result.presentation.navigation, result.presentation.search] do
+      assert Enum.any?(index, &(&1.path == "/handbook/DocShell.Ast"))
+      assert Enum.all?(index, &(&1.path == "/handbook/" <> &1.id))
+    end
   end
 
   test "search_tokens is off by default and can be turned on" do

@@ -19,11 +19,10 @@ defmodule DocShell.Presentation.References do
            index(presentation.navigation, :navigation, presentation.content, %{}),
          {:ok, search} <- index(presentation.search, :search, presentation.content, %{}),
          :ok <- agree(search, navigation) do
-      backlinks(
-        Map.get(presentation, :backlinks) || %{},
-        presentation.content,
-        Map.merge(navigation, search)
-      )
+      case Map.get(presentation, :backlinks) do
+        links when links in [nil, %{}] -> :ok
+        links -> backlinks(links, presentation.content, Map.merge(navigation, search))
+      end
     end
   end
 
