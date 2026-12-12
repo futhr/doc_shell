@@ -20,22 +20,16 @@ defmodule Mix.Tasks.DocShell.Build do
 
   ## Modules
 
-  The task documents every module the current application compiled, read from
-  its application spec. That is almost always what you want from the command
-  line — the alternative is listing modules by hand and watching the list rot.
-  It also means the task documents this project only, not its dependencies.
-
-  Hosts wanting a different set call `DocShell.Build.run/1` directly, from a
-  release task or a script, and pass `:modules` explicitly. Everything else —
-  guide directories, the notebook base, the OpenAPI adapter — comes from
-  `config :doc_shell`; see `DocShell.Config` for the keys and their defaults.
+  The task reads the current application's module list from its application
+  specification. This excludes dependencies and overrides the configured
+  `:modules` list. Call `DocShell.Build.run/1` directly to select a different set.
+  All other options come from `config :doc_shell` and the defaults in
+  `DocShell.Config`.
 
   ## Failure
 
-  A source that cannot be read aborts the build with `Mix.raise/1` and a
-  non-zero exit status, naming the module or file at fault. Documentation that
-  quietly drops a page is worse than a build that stops, especially in CI where
-  nothing else will notice.
+  If extraction fails, the task raises with `Mix.raise/1` and exits with a
+  nonzero status. Check the reported module or source file before rebuilding.
   """
 
   use Mix.Task

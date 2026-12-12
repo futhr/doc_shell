@@ -1,92 +1,56 @@
 defmodule DocShell.Presentation.StaticGenerator do
   @moduledoc """
-  Builds navigation, search, and content indexes from extracted entries.
+  Builds flat navigation, search records and a content index from extracted
+  entries. This is the default `DocShell.Presentation.Source` for `DocShell.Build`.
 
-  This is the default `DocShell.Presentation.Source` — the one
-  `DocShell.Build` uses unless a host substitutes its own. It takes the flat
-  list of entries the extractors produced and derives the three indexes a
-  documentation site needs:
+  Pass the list of documents in `:entries` (default `[]`). Projection checks
+  IDs before filtering, so even an empty document must have a unique ID.
+  By default it omits entries whose AST is missing or empty. Pass
+  `skip_empty: false` to keep them.
 
-    * **navigation** — one `DocShell.Presentation.NavigationItem` per entry,
-      sorted by kind, title, then ID, so modules, guides, notebooks, and release notes group
-      together and each group reads alphabetically.
-    * **search** — one `DocShell.Presentation.SearchEntry` per entry, with the
-      document flattened to plain text and optional precomputed tokens.
-    * **content** — a map from entry id to its AST nodes, so a renderer can
-      load one page without parsing the whole set.
-
-  ## Module members
-
-  A module's navigation item does not carry its members' documentation, which
-  for a large application can be most of the documentation there is. Its
-  `meta["members"]` lists one reference per member that is not `@doc false`:
-
-      %{"id" => "function:run/1", "title" => "run/1", "anchor" => "run/1", "kind" => "function"}
-
-  `anchor` follows ExDoc's fragment convention (`t:` for types, `c:` for
-  callbacks), so a renderer can link to the member on the module's page. The
-  documentation itself is in `modules.json`. A module whose `members` value is
-  not a list of name/arity records fails projection with an error naming the
-  module. Other kinds keep their metadata unchanged.
-
-  ## Deliberately flat
-
-  Every navigation item comes back with no children. That is not an omission:
-  DocShell has no way to know whether your guides should nest under a section,
-  whether modules should group by namespace, or whether the tree should follow
-  the file layout at all. Those are product decisions, and a package that
-  guessed at them would be wrong for most hosts and hard to override for the
-  rest.
-
-  A host that wants structure has two options: reshape the flat list after
-  `DocShell.Build.run/1` returns it, or implement
-  `DocShell.Presentation.GraphProjector` and own categorization outright.
+  Each remaining entry produces a `DocShell.Presentation.NavigationItem` and a
+  `DocShell.Presentation.SearchEntry`, ordered by kind, title and ID. The
+  `:content` map stores AST nodes by ID. For nested navigation, group the
+  returned items or provide a `DocShell.Presentation.GraphProjector`.
 
   ## Paths
 
-  Entry paths default to `/docs/{kind}/{id}`, which is a placeholder more than
-  a recommendation. Hosts routing documentation anywhere else pass a
-  `:path_builder` function:
+  `default_path/1` encodes the kind and ID as separate URL segments. A custom
+  `:path_builder` runs once per included entry. Navigation and search share
+  its result.
 
       StaticGenerator.project(
         entries: entries,
-        path_builder: fn entry -> "/handbook/" <> entry["id"] end
+        path_builder: fn entry ->
+          "/handbook/" <> URI.encode(entry["id"], &URI.char_unreserved?/1)
+        end
       )
 
-  The same function builds both navigation and search paths, so a search
-  result and a nav link can never disagree about where a document lives.
+  ## Module members
 
-  ## Empty entries
+  A module's `meta["members"]` in navigation contains one reference per
+  visible member. Read the documentation itself from `modules.json`.
 
-  Entries with no content are dropped. `DocShell.Generate.ExDoc` returns every
-  module it can read, including ones marked `@moduledoc false`, because
-  coverage reporting needs them — but a navigation tree listing every internal
-  module as a blank page helps nobody. `skip_empty: false` keeps them.
+      %{"id" => "function:run/1", "title" => "run/1", "anchor" => "run/1", "kind" => "function"}
+
+  Anchors follow ExDoc's fragment convention, with `t:` for types and `c:` for
+  callbacks and macrocallbacks. Hidden members are omitted. Invalid member
+  records return an error identifying the module. Other document kinds keep
+  their metadata unchanged.
 
   ## Search text
 
-  Search content preserves inline text adjacency and separates block elements,
-  which means code blocks, table cells, and link text are all searchable and
-  no markup leaks into the index.
+  Inline formatting keeps adjacent text together. Block elements and line breaks
+  separate text, and images contribute their alt text. Tokens default to `[]`.
+  With `search_tokens: true` the generator lowercases the text and splits it
+  into runs of letters, digits and underscores.
 
-  `tokens` defaults to `[]`. With `search_tokens: true`, the same text is
-  downcased and split on non-alphanumeric runs. Enable this when the host's
-  search backend needs precomputed tokens.
-
-  `search_members: true` adds module member names/arities, signatures and parsed
-  documentation to the containing page's search text. It does not create member
-  routes or change content ASTs, and does not override `skip_empty`. Malformed
-  member records/Markdown return an error tagged with the module ID. The default
-  stays `false` so existing search payloads and extraction cost are unchanged.
-
-  ## Options
-
-    * `:entries` — the extracted entries to project; defaults to `[]`
-    * `:path_builder` — a function from entry to path; defaults to
-      `default_path/1`
-    * `:skip_empty` — drop entries with no content; defaults to `true`
-    * `:search_tokens` — populate `SearchEntry.tokens`; defaults to `false`
-    * `:search_members` — include module member text; defaults to `false`
+  Set `search_members: true` to include member names, arities, signatures and
+  parsed documentation in the module's search text. The default is `false`.
+  This option leaves routes and content ASTs unchanged. Empty entries are
+  filtered before member search, so use `skip_empty: false` to index members
+  of modules without a body. Invalid member Markdown returns an error naming
+  the module.
   """
 
   @behaviour DocShell.Presentation.Source

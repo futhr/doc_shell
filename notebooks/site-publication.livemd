@@ -1,22 +1,8 @@
 # Publish a Portable Documentation Site
 
-Publishing a site has three steps:
-
-1. Load a collection and verify its source artifacts.
-2. Use a site source to choose routes, visibility, and navigation.
-3. Render the validated site.
-
-This notebook follows those steps with a small HTML renderer. A production
-renderer can live in another package and implement the same behaviour.
-
-This example covers the existing core export path. The
-[coordinated completion checklist](https://github.com/futhr/doc_shell/blob/main/docs/plans/documentation-sites.md#coordinated-completion)
-tracks renderer adoption of presentation settings, hosted API pairing and complete artifact
-preview/reader qualification. They are not options exercised by this notebook.
-The host supplies source policy and brand content; renderer packages own the
-visual controls and preview, while native readers and producer algorithms stay
-with their respective consumers/producers. The settings section below describes
-the settings contract included in the pinned 2.0.0 package.
+This notebook builds a guide, loads it as a collection and publishes it
+at `/docs/start/`. You'll choose a route in the site source, write a small
+HTML renderer and query the search index for the published page.
 
 ## Setup
 
@@ -112,10 +98,9 @@ before invoking a renderer. Put the same `doc-shell-publication/v1` binding in
 the presentation's `:publication` field, OpenAPI's `x-doc-shell-publication`
 extension, and the host's expected request view. The required opaque fields are
 `publication_id`, `source_view`, `graph_position`, `locale`, `release`, and
-`disclosure_surface`. Missing or mismatched fields refuse, including stale
-inputs that agree with each other but differ from the expected publication.
-This API is included in DocShell 2.0.0. Host authorization and source
-authenticity remain prerequisites; a matching declaration grants no access.
+`disclosure_surface`. Validation rejects missing or mismatched fields,
+including stale inputs that agree with each other but differ from the expected
+publication. The host still authenticates the sources and authorizes access.
 
 ## Define a small renderer
 
@@ -318,31 +303,27 @@ self-referential digest. The tree also contains `404.html`, search data,
 
 ## Query the same search corpus
 
-The built-in adapter is both the default static index and a reference query
-implementation. Other adapters consume the same records.
-
-In the current checkout, the built-in adapter bounds the represented JSON corpus before repeated text
-validation or encoding. Its default `max_file_bytes` limit is 32 MiB, including
-for empty queries. `build/2` also checks `max_output_bytes`. Hosts can explicitly
-raise finite limits for larger corpora; query filters stay in argument three and
-limits belong in argument four. Static export caps built-in search overrides at
-its own limits. Custom adapter options pass through unchanged.
-These admission limits and the fourth query argument will be available in the
-next package release; the setup above pins the existing 2.0.0 API.
+Search for a word from the introduction. The page and its heading can both
+match. Check that the page route appears, then inspect the matching records.
 
 ```elixir
 {:ok, matches} =
   DocShell.Presentation.SearchAdapter.JSON.query(site.search, "validated", locale: "en")
 
+true = Enum.any?(matches, &(&1.route == "/docs/start/"))
 Enum.map(matches, &{&1.id, &1.route})
 ```
 
-The current checkout also accepts explicit finite overrides:
+### Search limits after 2.0.0
+
+The checkout adds a fourth argument for limits. The pinned Hex package above
+uses the three-argument call. When running against the checkout, the example
+below raises the default 32 MiB corpus limit for this query. Filters remain
+in the third argument.
 
 <!-- livebook:{"eval":false} -->
 
 ```elixir
-
 {:ok, matches} =
   DocShell.Presentation.SearchAdapter.JSON.query(
     site.search,
@@ -351,6 +332,10 @@ The current checkout also accepts explicit finite overrides:
     limits: [max_file_bytes: 64 * 1_024 * 1_024]
   )
 ```
+
+The built-in adapter checks corpus size even for empty queries. `build/2`
+also checks `max_output_bytes`. Static export caps built-in search overrides
+at its own limits. Custom adapters receive their options unchanged.
 
 ## External artifact blocks (experimental)
 

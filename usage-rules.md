@@ -1,38 +1,12 @@
 # DocShell usage rules
 
-Use these rules when integrating DocShell or generating code that uses it.
-DocShell extracts documentation into versioned JSON and projects validated
-collections into portable sites. It validates routes and renderer capabilities
-and publishes static output. The host supplies the visual renderer, site
-structure, authorization policy, tenancy, branding, and deployment.
+DocShell extracts documentation into versioned JSON, validates collections
+and projects them into portable sites. Your application chooses the sources,
+routes, branding, authorization policy and deployment. The renderer controls
+how readers see and interact with each page.
 
-Requires Elixir 1.20 or later. Install `ash_oaskit`, `open_api_spex`, or `plug`
-when the host uses the corresponding optional integration. HTTP serving requires
-Plug 1.20.4 or later in the 1.x series.
-
-The [coordinated completion checklist](https://github.com/futhr/doc_shell/blob/main/docs/plans/documentation-sites.md#coordinated-completion)
-maps implemented APIs to automated contract, regression, browser and package
-checks.
-Use the implemented `presentation` site-source field for shared settings;
-use `HostedPair.validate/3` for a hosted API pair. Core validates inert host inputs; Phoenix Assets
-owns visual controls/previews. Host source selection, authentication, disclosure,
-brand content, route choices, producer semantics and native readers stay at
-their owners. A matching publication binding proves declared consistency,
-not permission to disclose either input.
-
-For shared site settings, use `DocShell.Presentation.Settings.validate/1`.
-Only `brand`, `footer`, `labels`, `locales`, `releases`, `metadata` and `robots`
-are accepted. Keep values inert; pass framework slots/snippets to the renderer
-directly. Locale/release entries declare exact destinations rather than asking
-DocShell to infer routes. Static export forwards settings through
-`Renderer.Context.presentation` and applies the explicit robots.txt rules.
-These APIs require DocShell 2.0.0 or later.
-
-For the AshOaskit adapter, current host guidance selects `{:ash_oaskit, "~> 0.5.0"}`.
-Hex has released 0.5.0 and this checkout already locks it for development/tests.
-Retain the actual resolved dependency cohort in adapter/package evidence; this
-does not impose AshOaskit on core consumers or qualify every older version in
-the development dependency range.
+Use Elixir 1.20 or later. See [optional dependencies](#optional-integration-dependencies)
+for Ash, OpenApiSpex and HTTP serving.
 
 ## Build and configuration
 
@@ -191,18 +165,22 @@ writers or symlink aliases.
   admitted presentation; it does not discover repositories or filter an
   internal graph into a public site.
 
-- When API reference accompanies a hosted graph presentation, the host must
-  validate that both inputs came from the same admitted source view, graph
-  position, locale, release, and disclosure surface before rendering. Never
-  reuse a public artifact for an internal projection or attach a process-global
-  current spec to an older presentation. Use `HostedPair.validate/3` with the
-  expected `doc-shell-publication/v1` binding before renderer invocation. It
-  checks declared consistency; the host still authenticates both inputs and
-  authorizes disclosure. This API requires DocShell 2.0.0 or later.
+- Use collections and cohorts for portable sites. A hosted graph can supply
+  its projection directly, even when it spans several repositories.
 
-- Do not manufacture per-package or per-repository collections merely to feed a
-  hosted graph projection. Collections/cohorts are the portable site path, not
-  the hosted authorization boundary.
+#### Hosted API publication pairs
+
+Before rendering an API reference alongside a graph projection, call
+`DocShell.Presentation.HostedPair.validate(presentation, openapi, expected)`.
+The typed presentation's `:publication` and the OpenAPI extension
+`"x-doc-shell-publication"` must match the host's expected
+`doc-shell-publication/v1` binding for this request.
+
+Supply a nonempty opaque string for each field — `publication_id`,
+`source_view`, `graph_position`, `locale`, `release` and `disclosure_surface`.
+Keep these identities immutable. A process-wide current spec can point to
+a different revision or audience. The host still authenticates both inputs
+and authorizes disclosure. This check is available from DocShell 2.0.0.
 
 ### Collection implementation guidance
 
@@ -307,7 +285,9 @@ temporary file. A rename publishes each complete file.
 
 Search content preserves adjacent inline text, including words split by
 formatting. Block elements and line breaks add separators; image alt text is
-searchable. Token generation uses this same text.
+searchable. With `search_tokens: true`, the generator lowercases this text and
+keeps underscores within tokens. `search_members: true` adds member text to the
+module's record. Use `skip_empty: false` to include modules with no body.
 
 ### Document paths
 
@@ -355,6 +335,30 @@ custom `path_builder` when IDs intentionally represent a path hierarchy.
   Projection checks collections, pages, AST bytes/depth, identities, routes,
   navigation, and redirects before returning a `Site`.
 
+### Presentation settings and reading order
+
+Use the `presentation` field of your site source for shared settings.
+`DocShell.Presentation.Settings.validate/1` accepts `brand`, `footer`, `labels`,
+`locales`, `releases`, `metadata` and `robots`. Supply exact destinations for
+locales and releases. Keep framework slots and snippets in the renderer.
+Static export forwards settings through `Renderer.Context.presentation` and
+applies explicit robots.txt rules. These fields are available from DocShell 2.0.0.
+
+Automatic reading links stay within the same locale,
+audience set and nearest navigation group. Explicit `previous`/`next` IDs may
+cross those boundaries and also apply to pages omitted from navigation. They
+confer no access rights. Set a link to `false` to disable it.
+Badge text is bounded to 256 UTF-8 bytes, and `collapsed` is a boolean group
+setting. Malformed reserved navigation metadata fails projection.
+
+Use `DocShell.Presentation.PageDecorations.validate/2` for portable hero/banner
+records. Banners carry `label`, `text` and optional `href`. Heroes carry `title`,
+optional `tagline`/`description`, link `actions` and logical `image` asset/alt data.
+Keep records closed and text plain. Use `metadata["seo"]` for the shared
+metadata shape. Site source callbacks must return JSON-encodable declarations.
+Embedded callbacks fail validation. The full page
+record and projected relationships count toward `max_page_bytes`.
+
 ## Renderers and static publication
 
 - Implement `DocShell.Presentation.Renderer` in a renderer package or host. A
@@ -374,15 +378,14 @@ custom `path_builder` when IDs intentionally represent a path hierarchy.
   the same `SiteSearchEntry` records and return local assets plus inert query
   metadata.
 
-- The built-in JSON adapter admits the represented corpus before repeated text
-  validation or encoding. `:max_file_bytes` defaults to 32 MiB and bounds both
-  `build/2` and queries, including empty queries or filters with no matches.
-  `build/2` also enforces `:max_output_bytes`. Supply a `Presentation.Limits`
-  value or positive overrides through `build(records, limits: ...)` or
-  `query(records, query, filters, limits: ...)`; keep filters in argument three.
-  Static export forwards its limits only to the built-in adapter and permits
-  search overrides to lower those ceilings. It leaves custom adapter options
-  unchanged and validates their returned assets against the output budgets.
+- Hex 2.0.0 supports `query(records, query, filters)`. The checkout adds
+  `query(records, query, filters, limits: ...)` and `build(records, limits: ...)`.
+  Use `Presentation.Limits` or positive overrides. The adapter checks the
+  JSON corpus size against `:max_file_bytes` (default 32 MiB) even for empty
+  queries and filters with no matches. `build/2` also checks `:max_output_bytes`.
+  Static export lets built-in search overrides lower the export limits.
+  It passes custom adapter options through unchanged and checks returned assets
+  against the output limits.
 
 - `StaticExporter.export/1` owns final paths, content hashes, local-link checks,
   output budgets, staging, replacement, and rollback. Renderer and search
@@ -420,9 +423,58 @@ subset of portable artifact blocks and v2 per-state capability selection.
 
 - Keep the core renderer-neutral and producer-free.
 
-DSH-P11–P14 retain the complete qualification obligations. Check that record
-before claiming support; a published version alone does not establish this
-capability.
+Check the [portable artifact specification](https://github.com/futhr/doc_shell/blob/main/docs/specs/portable-artifact-capabilities.md)
+and the [implementation plan](https://github.com/futhr/doc_shell/blob/main/docs/plans/documentation-sites.md)
+before claiming reader or producer support for a particular capability.
+
+#### Project a batch
+
+`ArtifactBlock.project_many/2` checks every page before calling a profile.
+It loads each profile descriptor once per invocation. Use `project/2` for a
+single page. Supply positive `:limits` overrides. `ArtifactLimits.new/1` lists
+the finite defaults.
+Generic fallback, variant and supplied-manifest integrity is checked before
+callbacks. Callback outputs have descriptor/projection byte bounds and unique
+subject anchors. Site page/depth budgets constrain artifact overrides, and full
+page budgets are checked before callbacks and again after receipts are attached.
+No resource option authorizes asset retrieval or producer work.
+
+#### Implement a reader
+
+Use the packaged artifact structural schemas and frozen conformance vectors in
+`priv/contracts/` when implementing a reader. Descriptor vocabularies and media
+sets must contain unique nonempty bounded strings. Descriptor `limits` is a
+nonempty object of named positive integers at most 9,007,199,254,740,991. The
+producer owns each name's meaning and enforcement. Every advertised variant
+media type and bound subject kind must occur in its descriptor. Core checks those
+declarations before invoking `validate/2` and checks returned subject kinds again.
+Structural validation alone does not check cross-record identity, byte integrity
+or producer semantics.
+
+The chart/drawing vectors test the portable contract. Producer-specific meaning
+and native application behavior remain the consumer's responsibility. Their schemas
+exercise the listed 2020-12 subset. Core does not execute producer JSON Schema.
+
+Resolve file-reader `presentation-manifest.json` asset URLs against that file's
+directory. They are relative to the output root, while page HTML uses its own
+relative paths. The manifest lists selected artifact assets. Renderer assets
+appear in `site-manifest.json`. Web-reader URLs stay rooted.
+
+Use `ArtifactBlock.verify_receipt(content, receipt, limits)` before consuming an
+already producer-admitted artifact receipt. It checks page/constraints/fallback
+digests, closed selection identity, anchors, checked subjects and the declared
+runtime feature without callbacks or choosing another variant. Its descriptor
+set digest is an opaque binding to the original admission.
+The host verifies producer identity and media semantics. Renderers must verify
+the selected raw bytes and implement the selected state/runtime. Static renderer
+context carries only selected original bytes in `artifact_assets`, indexed by
+logical name, as JSON records with `media_type` and `base64`.
+
+Artifact bindings resolve textual document `attrs.id` values only. Other JSON ID
+values are ignored by readers and cannot satisfy a binding or count as duplicate
+document anchors. A textual target may live outside the artifact fallback.
+Void `br` fallback elements must have empty content. HTML readers discard
+children under that element, so text placed there fails artifact admission.
 
 ## Source integrations
 
@@ -498,6 +550,18 @@ become inspected text; improper list tails become a final array value.
 `DocShell.Json.normalize/1` rejects converted-key collisions. The legacy
 `stringify/1` keeps string keys when a collision occurs. Guides use `normalize/1`.
 
+Use `DocShell.Json.Depth.check(json, maximum)` when an integration must enforce
+a positive container-depth ceiling before decoding. It skips quoted syntax and
+escapes without allocating a decoded tree. A passing depth check does not
+validate JSON syntax, duplicate keys or source authenticity. Decode with
+`DocShell.Json.decode/1`. Collection loading retains its existing limit errors.
+
+Preserve canonical JSON bytes alongside decoded values when crossing into a
+reader whose number model loses floats or large integers. Jason uses uppercase
+hexadecimal control escapes. `JSON.stringify` alone does not reproduce the
+DocShell format. The packaged canonical vectors include float and control/literal
+escape cases. This byte binding is independent of source authenticity.
+
 ### OpenAPI version support
 
 Raw and custom adapters accept OpenAPI 3.0, 3.1, and 3.2 documents without
@@ -507,9 +571,12 @@ OpenAPI 3.1.
 
 ### Optional integration dependencies
 
-Plug is an optional package dependency because web modules compile against it.
-AshOaskit is a development/test fixture; hosts using its runtime adapter install
-AshOaskit themselves. Core consumers do not resolve its dependency tree.
+- Install `{:ash_oaskit, "~> 0.5.0"}` in the host for Ash domains. DocShell
+  uses it in development and tests. Core consumers skip its dependency tree.
+- Use the host's `:open_api_spex` dependency for an existing spec module.
+  The raw JSON adapter needs neither OpenAPI library.
+- Add `{:plug, ">= 1.20.4 and < 2.0.0"}` to compile HTTP modules. The ETS
+  cache works independently of Plug.
 
 ## Optional web serving
 
@@ -581,85 +648,4 @@ Cache-Control and Vary. Encoding happens during cache publication, not requests.
 
 - [Serving artifacts](https://hexdocs.pm/doc_shell/serving-artifacts.html)
 
-## Hosted API publication pairs
-
-Use `DocShell.Presentation.HostedPair.validate(presentation, openapi, expected)`
-before rendering graph-backed API documentation. The typed presentation carries
-`:publication`; OpenAPI carries `"x-doc-shell-publication"`. Supply the same
-`doc-shell-publication/v1` binding as the expected request view. Required fields
-are `publication_id`, `source_view`, `graph_position`, `locale`, `release`, and
-`disclosure_surface`; each is a nonempty opaque string. Maintain immutable
-identities and admit sources in the host. Comparing declarations grants no
-access and cannot detect a host that lies about the source. This API
-requires DocShell 2.0.0 or later.
-
-For projected reading flow, automatic links stay within the same locale,
-audience set and nearest navigation group. Explicit `previous`/`next` IDs may
-cross those boundaries and also apply to pages omitted from navigation. They
-are relationships, not authorization. Set a link to `false` to disable it.
-Badge text is bounded to 256 UTF-8 bytes, and `collapsed` is a boolean group
-setting; malformed reserved navigation metadata fails projection.
-
-Use `DocShell.Presentation.PageDecorations.validate/2` for portable hero/banner
-records. Banners carry `label`, `text` and optional `href`; heroes carry `title`,
-optional `tagline`/`description`, link `actions` and logical `image` asset/alt data.
-Keep records closed and text plain. Use `metadata["seo"]` for the shared
-metadata shape. Site source callbacks must return JSON-encodable declarations;
-callbacks inside data fail rather than becoming inspected text. The full page
-record and projected relationships count toward `max_page_bytes`.
-
-Use `DocShell.Json.Depth.check(json, maximum)` when an integration must enforce
-a positive container-depth ceiling before decoding. It skips quoted syntax and
-escapes without allocating a decoded tree. A passing depth check does not
-validate JSON syntax, duplicate keys or source authenticity; still decode with
-`DocShell.Json.decode/1`. Collection loading retains its existing limit errors.
-
-Use `ArtifactBlock.project_many/2` for a page batch: every page is preflighted
-before any profile callback, and each profile descriptor loads once for that
-invocation. `project/2` retains the single-page receipt shape. Supply explicit
-positive `:limits` overrides; `ArtifactLimits.new/1` lists the finite defaults.
-Generic fallback, variant and supplied-manifest integrity is checked before
-callbacks. Callback outputs have descriptor/projection byte bounds and unique
-subject anchors. Site page/depth budgets constrain artifact overrides, and full
-page budgets are checked before callbacks and again after receipts are attached.
-No resource option authorizes asset retrieval or producer work.
-
-Use the packaged artifact structural schemas and frozen conformance vectors in
-`priv/contracts/` when implementing a reader. Descriptor vocabularies and media
-sets must contain unique nonempty bounded strings. Descriptor `limits` is a
-nonempty object of named positive integers at most 9,007,199,254,740,991; the
-producer owns each name's meaning and enforcement. Every advertised variant
-media type and bound subject kind must occur in its descriptor. Core checks those
-declarations before invoking `validate/2` and checks returned subject kinds again.
-Structural validation alone
-does not check cross-record identity, byte integrity or producer semantics.
-The chart/drawing vectors test the portable contract. Producer-specific meaning
-and native application behavior remain the consumer's responsibility. Their schemas
-exercise the listed 2020-12 subset; core does not execute producer JSON Schema.
-
-Resolve file-reader `presentation-manifest.json` asset URLs against that file's
-directory. They are relative to the output root, while page HTML uses its own
-relative paths. The manifest lists selected artifact assets; renderer chrome
-files have their existing site-manifest entries. Web-reader URLs stay rooted.
-
-Use `ArtifactBlock.verify_receipt(content, receipt, limits)` before consuming an
-already producer-admitted artifact receipt. It checks page/constraints/fallback
-digests, closed selection identity, anchors, checked subjects and the declared
-runtime feature without callbacks or choosing another variant. Its descriptor
-set digest is an opaque binding to the original admission; a valid declaration
-does not authenticate a producer or prove media semantics. Renderers must verify
-the selected raw bytes and implement the selected state/runtime. Static renderer
-context carries only selected original bytes in `artifact_assets`, indexed by
-logical name, as JSON records with `media_type` and `base64`.
-
-Preserve canonical JSON bytes alongside decoded values when crossing into a
-reader whose number model loses floats or large integers. Jason uses uppercase
-hexadecimal control escapes; `JSON.stringify` alone does not reproduce the
-DocShell format. The packaged canonical vectors include float and control/literal
-escape cases. This byte binding is independent of source authenticity.
-
-Artifact bindings resolve textual document `attrs.id` values only. Other JSON ID
-values are ignored by readers and cannot satisfy a binding or count as duplicate
-document anchors. A textual target may live outside the artifact fallback.
-Void `br` fallback elements must have empty content; HTML readers discard
-children under that element, so text placed there fails artifact admission.
+- [Site publication](https://hexdocs.pm/doc_shell/site-publication.html)

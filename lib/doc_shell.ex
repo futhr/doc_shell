@@ -1,86 +1,62 @@
 defmodule DocShell do
   @moduledoc """
-  Turns the documentation an Elixir project already has into plain JSON.
+  Builds versioned JSON from Elixir documentation and projects collections of
+  those files into sites.
 
-  Most documentation tooling couples extraction to rendering: the thing that
-  reads your `@moduledoc` also decides what the page looks like. That works
-  until you want the same content in more than one place — a Svelte docs site,
-  a LiveView help centre, an in-product search box, a knowledge graph — and
-  suddenly the renderer owns your content.
+  ## Build documentation
 
-  DocShell splits the two. It reads module documentation, Markdown guides,
-  Livebook notebooks, release notes, and OpenAPI documents, and writes them as
-  versioned JSON under `priv/doc_shell/`. What renders that JSON is entirely up
-  to the host.
+  Run `mix doc_shell.build` to document every module in the current application.
+  The task starts the application by default. Pass `--no-start` to compile and
+  load its specification without starting the supervision tree.
 
-  ## What DocShell owns
+  Use `DocShell.Build.run/1` to select modules or work with the result in
+  memory. For example, this build reads the docs for `DocShell.Ast` along
+  with any configured guides, notebooks and release notes.
 
-  Generation and the artifact contract. That is the whole remit. DocShell has
-  no opinion about your routes, your templates, your tenancy model, or who is
-  allowed to read a given page — those belong to the application, and the
-  package is deliberately hard to bend into holding them.
+      iex> {:ok, result} = DocShell.Build.run(modules: [DocShell.Ast], write: false)
+      ...> Enum.map(result.modules, & &1["id"])
+      ["DocShell.Ast"]
 
-  ## The pipeline
+  You can also use the extractors independently.
 
-  `DocShell.Build.run/1` is the entry point, and `mix doc_shell.build` is the
-  same thing from the command line:
-
-      {:ok, result} = DocShell.Build.run(modules: [MyApp.Accounts])
-
-  Five extractors feed it, each independently usable:
-
-    * `DocShell.Generate.ExDoc` reads compiled modules through the BEAM docs
-      chunk, so it sees exactly what `h MyApp.Accounts` sees.
-    * `DocShell.Generate.Guides` reads Markdown files, with optional YAML
-      frontmatter for titles and arbitrary metadata.
+    * `DocShell.Generate.ExDoc` reads the docs chunk of compiled modules.
+    * `DocShell.Generate.Guides` reads Markdown and optional YAML frontmatter.
     * `DocShell.Generate.Livebooks` indexes `.livemd` notebooks.
-    * `DocShell.Generate.Changelog` loads release notes through a source
-      adapter, with Markdown as the built-in default.
-    * `DocShell.Generate.OpenApi` loads an API description through a pluggable
-      adapter — Ash domains, an OpenApiSpex module, or raw JSON.
+    * `DocShell.Generate.Changelog` loads release notes from `CHANGELOG.md`
+      or a custom source.
+    * `DocShell.Generate.OpenApi` loads an API description from Ash domains,
+      an OpenApiSpex module, raw JSON or a custom adapter.
 
-  Everything Markdown-shaped becomes the same recursive AST (see
-  `DocShell.Ast`), so a renderer implements one node walker rather than one per
-  source.
+  ## Read the artifacts
 
-  `DocShell.Presentation.StaticGenerator` then projects those entries into
-  navigation, search, and content indexes, and `DocShell.Artifact` writes each
-  one inside a versioned envelope.
+  The default `DocShell.Presentation.StaticGenerator` builds navigation,
+  search entries and a map of document IDs to `DocShell.Ast` nodes. Use
+  `DocShell.Presentation.GraphProjector` to supply a different organization.
 
-  ## The contract
+  `DocShell.Artifact` wraps each payload in a versioned envelope. Read the
+  current version with `schema_version/0`. A `doc-shell/v2` reader rejects v1
+  files because the layout of module members changed. In v2, navigation
+  carries references with `id`, `title`, `anchor` and `kind`. Read member docs,
+  `doc_state` and metadata from `modules.json`. See the
+  [artifact contract notebook](artifact-contract.html) for the full layout.
 
-  Every artifact carries `doc-shell/v2`, returned by `schema_version/0`
-  and reachable from `DocShell.Presentation.Source`. Treat it as public API:
-  the JSON shapes are consumed by renderers in other repositories, and a
-  version bump is a coordinated change across all of them rather than a local
-  refactor. The [artifact contract notebook](artifact-contract.html) documents
-  every file and field.
+  ## Publish or serve documentation
 
-  `doc-shell/v2` replaced `doc-shell/v1` when navigation stopped embedding
-  module members. A module's navigation item now references each documented
-  member by `id`, `title`, `anchor` and `kind`; member documentation lives
-  only in `modules.json`. Module member metadata is limited to the keys ExDoc
-  renders unless the host asks for more, and members carry a `doc_state`.
-  Artifacts are written as compact canonical JSON. A reader of this version
-  rejects v1 files rather than misreading them.
+  For a site spanning multiple packages or releases, load each collection
+  with `DocShell.Generate.Collection.load/1`. Supply routes and navigation to
+  `DocShell.Presentation.SiteProjector` through a `DocShell.Presentation.SiteSource`.
+  Use the projected site in your application or pass it to
+  `DocShell.Presentation.StaticExporter` with a renderer.
 
-  ## Serving
-
-  Generation is the default use; serving is opt-in. When Plug is installed,
-  `DocShell.Web.Cache` holds validated artifacts in ETS and
-  `DocShell.Web.Plug` serves them behind a host-supplied authorization gate.
-  Hosts that already have a graph or CMS in front of their documentation can
-  ignore that layer entirely and implement
-  `DocShell.Presentation.GraphProjector` instead.
+  `DocShell.Web.Cache` can hold validated artifacts in ETS without Plug.
+  With Plug installed, `DocShell.Web.Plug` serves the files over HTTP after
+  your application's authorization gate allows the request.
   """
 
   @schema_version "doc-shell/v2"
 
   @doc """
-  Returns the artifact schema version every DocShell JSON file is stamped with.
-
-  This is the single source of truth for the version string. Producers and
-  renderers that pin the literal instead will drift; read it from here.
+  Returns the schema version used in DocShell artifact envelopes.
 
       iex> DocShell.schema_version()
       "doc-shell/v2"

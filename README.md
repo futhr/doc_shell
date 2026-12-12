@@ -14,15 +14,6 @@ It also validates collections of those artifacts and assembles them into sites
 for hosted rendering or static export. You supply the renderer, site structure,
 and authorization policy.
 
-The [coordinated completion checklist](docs/plans/documentation-sites.md#coordinated-completion)
-records implemented presentation settings, hosted publication pairs, reading-flow
-projection and portable-artifact contracts, plus Phoenix Assets rendering and
-preview adoption. Automated checks cover the contracts, regressions, independent
-renderers and extracted packages. These APIs are included in DocShell 2.0.0.
-DocShell owns portable validation;
-Phoenix Assets owns framework/browser rendering; consumers retain source,
-branding, authorization, deployment and native-reader responsibilities.
-
 [Installation](#installation) |
 [Quick start](#quick-start) |
 [Configuration](#configuration) |
@@ -43,65 +34,53 @@ def deps do
 end
 ```
 
-Add AshOaskit to generate OpenAPI from Ash domains, or Plug to serve artifacts
-over HTTP:
+Add only the integrations your application uses.
 
-```elixir
-def deps do
-  [
-    {:doc_shell, "~> 2.0.0"},
-    # Derive the OpenAPI document from Ash domains
-    {:ash_oaskit, "~> 0.5.0"},
-    # Serve artifacts over HTTP
-    {:plug, ">= 1.20.4 and < 2.0.0"}
-  ]
-end
-```
+| To | Add to the host application |
+| --- | --- |
+| Generate OpenAPI from Ash domains | `{:ash_oaskit, "~> 0.5.0"}` |
+| Reuse an OpenApiSpex module | The `:open_api_spex` dependency that provides your spec |
+| Serve artifacts with Plug | `{:plug, ">= 1.20.4 and < 2.0.0"}` |
 
-AshOaskit 0.5.0 is the current released adapter baseline and is already selected
-by this checkout's development/test lock. Hosts install it explicitly; DocShell's
-production requirements do not install AshOaskit. The
-[qualification record](docs/plans/documentation-sites.md#ownership-and-history)
-distinguishes this resolution from new coordinated consumer proof.
+Reading raw OpenAPI JSON and caching artifacts in ETS require none of these
+dependencies.
 
 ## Quick start
 
-Build the artifacts:
+Run the build from your Mix project.
 
 ```sh
 mix doc_shell.build
 ```
 
-This documents every module in the current application, reads Markdown under
-`guides/` and notebooks under `notebooks/`, and writes JSON to `priv/doc_shell/`.
-No configuration is required.
+The task starts the application and reads its compiled modules, Markdown
+under `guides/`, Livebooks under `notebooks/` and release notes from
+`CHANGELOG.md`. Look in `priv/doc_shell/public/` for the JSON files.
+Pass `--no-start` to compile and load the application specification without
+starting the supervision tree.
 
-To build without starting the application's supervision tree, use `--no-start`.
-This compiles and loads the app spec without starting dev servers or sockets:
-
-```sh
-mix doc_shell.build --no-start
-```
-
-For release tasks or database ingestion, call the build from Elixir:
+To select modules or feed a database directly, call `DocShell.Build.run/1`.
+Its module list defaults to `[]` unless you configure it. This example keeps
+the result in memory.
 
 ```elixir
 {:ok, result} =
   DocShell.Build.run(
     modules: [MyApp.Accounts, MyApp.Billing],
-    guide_bases: ["guides", "handbook"]
+    guide_bases: ["guides", "handbook"],
+    write: false
   )
+
+Enum.map(result.presentation.navigation, & &1.title)
 ```
 
-`result` holds `:modules`, `:guides`, `:livebooks`, `:changelog`, `:openapi`, and
-`:presentation`. Source entries retain their ASTs in memory; the per-source
-files omit those bodies, which are stored in `content.json` for entries included
-in the presentation.
+The result contains `:modules`, `:guides`, `:livebooks`, `:changelog`, `:openapi`
+and `:presentation`. Source entries retain their parsed ASTs. On disk, look up
+each projected body by ID in `content.json`. Projector backlinks stay in memory.
 
-Optional projector backlinks remain in memory only.
-
-Extraction stops at the first error and names the module or file at fault,
-including the source file of a guide with broken frontmatter.
+In a release task, handle `{:error, reason}` before publishing. Extraction stops
+at the first bad source and identifies the module or file, including guides
+with invalid frontmatter.
 
 ## Configuration
 
@@ -482,14 +461,15 @@ The built-in `DocShell.Presentation.SearchAdapter.JSON` emits deterministic loca
 records and provides `query/3` as the reference filtering behavior. A different
 build-time adapter can produce another local index from the same records.
 
-The built-in adapter checks the represented JSON corpus before validating
-repeated text or encoding it. Its default `max_file_bytes` ceiling is 32 MiB;
-`build/2` also checks `max_output_bytes`. Pass positive `limits:` overrides to
-`build/2`, or as the fourth argument to `query/4`; the third query argument
-remains the filters. Static export forwards its effective limits to the built-in
-adapter and caps any `search_options: [limits: ...]` overrides at those ceilings.
-Custom adapters receive their options unchanged and own their indexing work;
-their returned assets still pass the exporter's final output checks.
+**Search limits in the checkout** were added after Hex 2.0.0. On 2.0.0, use
+`query(records, text, filters)`. The checkout also accepts positive `limits:`
+overrides in `build/2` and as the fourth argument to `query/4`.
+
+The adapter checks the JSON size of the corpus before scanning repeated text.
+The default `max_file_bytes` is 32 MiB. `build/2` also checks `max_output_bytes`.
+Static export caps `search_options: [limits: ...]` at the export limits.
+Custom adapters receive their options unchanged. The exporter checks the
+assets they return against its output limits.
 
 The [site publication notebook](notebooks/site-publication.livemd) is a complete
 executable example with a small host source and renderer.
@@ -637,17 +617,15 @@ OpenAPI 3.1.
 
 ### Optional integration dependencies
 
-Plug is an optional package dependency because web modules compile against it.
-AshOaskit is a development/test fixture; hosts using its runtime adapter install
-AshOaskit themselves. Core consumers do not resolve its dependency tree.
+DocShell compiles its HTTP modules when Plug is present. The OpenAPI adapters
+load their source libraries at runtime. See [Installation](#installation) for
+the dependencies to add to your application.
 
 ## Serving it
 
-Serve the JSON files with a static file handler, or use the optional runtime
-cache when you need authorization or updates without a redeploy.
-
-When documentation is not uniformly public, or should update without a
-redeploy, add the cache to your supervision tree:
+A static file handler can serve public JSON directly. To reload documentation
+without a deployment or check access on each request, add the cache to your
+supervision tree.
 
 ```elixir
 children = [
@@ -655,7 +633,7 @@ children = [
 ]
 ```
 
-and mount the plug:
+Mount the Plug in your router and supply an authorization gate.
 
 ```elixir
 forward "/docs/api",
@@ -751,8 +729,9 @@ used for the separate [portable site workflow](#portable-sites).
 
 A build's `generation_id` does not bind independently supplied hosted inputs.
 Use the [publication pair check](docs/specs/DSH.01-documentation-sites.md#hosted-api-pairing)
-before rendering such an API reference. DocShell 2.0.0 includes this API; 1.0.0 does not. Never attach a process-global current OpenAPI document to an older
-or differently authorized presentation.
+before rendering a hosted API reference. Select the OpenAPI document for that
+specific publication. A process-wide default can point to a different release
+or audience.
 
 ## Try it interactively
 

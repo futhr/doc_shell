@@ -1,76 +1,49 @@
 defmodule DocShell.Build do
   @moduledoc """
-  Runs every extractor and writes the complete artifact tree to disk.
+  Extracts documentation, builds a presentation and optionally writes the
+  artifacts to disk.
 
-  This is the top of the pipeline. `run/1` resolves configuration, extracts
-  modules, guides, notebooks, changelog entries, and the OpenAPI document,
-  projects the result into navigation and search indexes, and writes the lot as
-  versioned JSON. `mix doc_shell.build` is a thin wrapper around it.
+  `run/1` accepts the options in `DocShell.Config`. Explicit options take
+  precedence over `config :doc_shell`, followed by package defaults. The default
+  module list is empty. The Mix task supplies every module in the current
+  application. Both entry points look for `guides/`, `notebooks/` and
+  `CHANGELOG.md` unless configured otherwise.
 
       {:ok, result} =
         DocShell.Build.run(
           modules: [MyApp.Accounts, MyApp.Billing],
-          guide_bases: ["guides", "handbook"]
+          guide_bases: ["guides", "handbook"],
+          write: false
         )
 
-  Options are merged over host configuration and package defaults, in that
-  order — see `DocShell.Config`. Passing nothing is valid and produces an empty
-  but well-formed tree, which keeps a first integration from being a
-  configuration exercise.
+  Extraction stops at the first error. Handle `{:error, reason}` before
+  publishing a build. For example, invalid guide frontmatter returns an
+  error identifying the source file.
 
-  ## Failing loudly
+  ## In-memory result
 
-  Extraction stops at the first error and returns `{:error, reason}`, with the
-  offending module or file path in the reason. A guide with broken frontmatter
-  is not skipped and a module whose docs fail to parse does not quietly vanish
-  from the navigation. Documentation that silently loses a page is worse than
-  documentation that fails to build, because nobody notices the former until a
-  reader does.
+  On success, `{:ok, result}` contains `:modules`, `:guides`, `:livebooks`,
+  `:changelog`, `:openapi` and `:presentation`. When `:collection` is set, the
+  result also includes the normalized descriptor and source provenance.
+  Source entries retain their parsed ASTs, including entries omitted from
+  navigation. Pass `write: false` to ingest this result directly.
 
-  ## The return value
-
-  `run/1` returns the complete extraction, keyed by `:modules`, `:guides`,
-  `:livebooks`, `:changelog`, `:openapi`, and `:presentation`. Hosts that ingest
-  documentation into a database or knowledge graph should use this rather than
-  reading the JSON back off disk — it is richer than what gets written, since
-  entries here keep their parsed `ast` and nothing is filtered out. Pass
-  `write: false` to skip the files entirely.
-
-  When `:collection` is configured, the return value also includes the
-  normalized collection descriptor and source provenance used for
-  `collection.json`.
-
-  ## Choosing a presentation producer
-
-  `:changelog_source` selects the module that loads release notes. The default
-  source reads `CHANGELOG.md`, but graph-backed hosts can point it at their own
-  adapter and pass source-specific `:changelog_options`.
-
-  `:presentation_source` selects the module that builds navigation, search, and
-  content, defaulting to `DocShell.Presentation.StaticGenerator`. A
-  graph-backed host points it at their own
-  `DocShell.Presentation.GraphProjector` and the pipeline validates whatever
-  comes back. `:path_builder`, `:skip_empty`, `:search_tokens`, and `:search_members` are passed
-  through to the producer.
+  Use `:changelog_source` and `:changelog_options` to load release notes from
+  another source. Set `:presentation_source` to replace the default
+  `DocShell.Presentation.StaticGenerator`. The build forwards `:path_builder`,
+  `:skip_empty`, `:search_tokens` and `:search_members` to the projector and
+  validates the result with `DocShell.Presentation.GraphProjector`.
 
   ## Written files
 
-  Artifacts land in the configured `:public_dir` and `:private_dir`, each with
-  a `manifest.json` describing the directory it sits in.
+  Each output directory has a `manifest.json`. Per-source files identify
+  entries and store metadata. Look up a projected entry's body by ID in
+  `content.json` and module member documentation in `modules.json`.
+  Projector backlinks stay in memory.
 
-  What is written is leaner than what is returned. The per-source artifacts —
-  `modules.json` and friends — carry an entry's identity and metadata but not
-  its parsed body, which lives once in `content.json` under the same id.
-  Writing the AST in both places doubled the tree for no reader. Likewise,
-  module member documentation is written once, in `modules.json`; navigation
-  carries only member references.
-
-  Every artifact is encoded once, as compact canonical JSON. When a collection
-  is configured, its artifact digests are computed from those same bytes
-  rather than by encoding each payload again. Set `pretty: true` to indent the
-  files for debugging.
-
-  See the [artifact contract notebook](artifact-contract.html) for the full tree.
+  Files use compact canonical JSON by default. Collection digests cover the
+  actual bytes written. Use `pretty: true` for indented output. See the
+  [artifact contract notebook](artifact-contract.html) for the directory layout.
   """
 
   alias DocShell.Config
@@ -85,11 +58,10 @@ defmodule DocShell.Build do
   alias DocShell.Presentation.StaticGenerator
 
   @doc """
-  Extracts, projects, and writes every configured documentation artifact.
+  Returns the extracted sources and presentation, or the first build error.
 
-  `overrides` takes precedence over host configuration; see `DocShell.Config`
-  for the recognised keys. Returns the extracted data on success and the first
-  error encountered otherwise.
+  Pass `write: false` to skip file output. See `DocShell.Config` for the
+  supported overrides.
   """
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(overrides \\ []) do
