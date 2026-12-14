@@ -314,17 +314,14 @@ true = Enum.any?(matches, &(&1.route == "/docs/start/"))
 Enum.map(matches, &{&1.id, &1.route})
 ```
 
-### Search limits after 2.0.0
+### Search limits in DocShell 2.1
 
-The checkout adds a fourth argument for limits. The pinned Hex package above
-uses the three-argument call. When running against the checkout, the example
-below raises the default 32 MiB corpus limit for this query. Filters remain
-in the third argument.
-
-<!-- livebook:{"eval":false} -->
+Pass limits in the fourth argument and keep filters in the third. This example
+raises the default 32 MiB corpus limit for one query. The same records should
+match in the same order.
 
 ```elixir
-{:ok, matches} =
+{:ok, ^matches} =
   DocShell.Presentation.SearchAdapter.JSON.query(
     site.search,
     "validated",

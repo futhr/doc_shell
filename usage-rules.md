@@ -378,7 +378,7 @@ record and projected relationships count toward `max_page_bytes`.
   the same `SiteSearchEntry` records and return local assets plus inert query
   metadata.
 
-- Hex 2.0.0 supports `query(records, query, filters)`. The checkout adds
+- Use `query(records, query, filters)` for the default limits. DocShell 2.1 adds
   `query(records, query, filters, limits: ...)` and `build(records, limits: ...)`.
   Use `Presentation.Limits` or positive overrides. The adapter checks the
   JSON corpus size against `:max_file_bytes` (default 32 MiB) even for empty

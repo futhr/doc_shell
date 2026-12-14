@@ -461,9 +461,9 @@ The built-in `DocShell.Presentation.SearchAdapter.JSON` emits deterministic loca
 records and provides `query/3` as the reference filtering behavior. A different
 build-time adapter can produce another local index from the same records.
 
-**Search limits in the checkout** were added after Hex 2.0.0. On 2.0.0, use
-`query(records, text, filters)`. The checkout also accepts positive `limits:`
-overrides in `build/2` and as the fourth argument to `query/4`.
+Starting with DocShell 2.1, you can pass positive `limits:` overrides to
+`build/2` and `query/4`. Keep filters in the third argument to `query/4`
+and pass the limits in the fourth. Existing `query/3` calls use the defaults.
 
 The adapter checks the JSON size of the corpus before scanning repeated text.
 The default `max_file_bytes` is 32 MiB. `build/2` also checks `max_output_bytes`.
