@@ -5,6 +5,37 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v2.1.0](https://github.com/futhr/doc_shell/compare/v2.0.0...v2.1.0) (2026-12-14)
+
+
+
+
+### Bug Fixes:
+
+* deps: refresh the packaged Ash adapter checks with AshOaskit 0.5.1 by futhr
+
+* dialyzer: load fixture dependencies only in the test environment by futhr
+
+* bench: validate presentations at the reported document count by futhr
+
+* openapi: distinguish malformed replies from missing callbacks by futhr
+
+* deps: update the Plug and Ash adapter cohorts by futhr
+
+* search: bound represented corpus work before encoding by futhr
+
+* presentation: index internal route and fragment lookups by futhr
+
+* presentation: keep generated anchor allocation linear by futhr
+
+* deps: update vulnerable development dependencies by Tobias Bohwalli
+
+### Performance Improvements:
+
+* presentation: flatten search text once and skip redundant index work by futhr
+
+* presentation: refresh site projection and export measurements by futhr
+
 ## [v2.0.0](https://github.com/futhr/doc_shell/compare/v1.0.0...v2.0.0) (2026-10-30)
 ### Breaking Changes:
 
