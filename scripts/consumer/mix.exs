@@ -26,7 +26,7 @@ defmodule ConsumerSmoke.MixProject do
         jason =
           if System.fetch_env!("DOC_SHELL_INTEGRATION") == "ash", do: "== 1.4.5", else: "== 1.4.0"
 
-        [{:jason, jason}, {:earmark_parser, "== 1.4.8"}, {:yaml_elixir, "== 2.11.0"}]
+        [{:jason, jason}, {:earmark_parser, "== 1.4.8"}, {:yaml_elixir, "== 2.13.0"}]
 
       _ ->
         []

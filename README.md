@@ -802,7 +802,7 @@ DOC_SHELL_DEPENDENCIES=minimum scripts/consumer_smoke.sh
 
 | Consumer | Selected minimum runtime dependencies |
 | --- | --- |
-| Core and Plug | EarmarkParser 1.4.8, YamlElixir 2.11.0, Jason 1.4.0 |
+| Core and Plug | EarmarkParser 1.4.8, YamlElixir 2.13.0, Jason 1.4.0 |
 | Ash | Same, except Jason 1.4.5 for compatibility with Decimal 3 |
 
 EarmarkParser 1.4.8 is its earliest published 1.4 release. Optional/transitive

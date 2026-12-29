@@ -301,7 +301,10 @@ Property generators must
 retain valid edge cases rather than exclude them to make invariants pass. Package
 consumer checks run meaningful artifact round trips and separately exercise
 locked, unlocked, and selected minimum dependency sets without modifying the
-repository lockfile, release refs, or GitHub workflow topology.
+repository lockfile, release refs, or GitHub workflow topology. The package and
+minimum consumer require YamlElixir 2.13.0 or later within the 2.x series.
+Earlier versions lack the alias expansion limit described in
+[CVE-2026-140436](https://osv.dev/vulnerability/EEF-CVE-2026-140436).
 
 An absent private corpus is valid. A supplied private corpus requires a
 separate explicit input and cannot enter a public site by inheritance from the
