@@ -2,7 +2,8 @@ name: CI
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 6 * * 1"
+    # Fridays, so that the results are in for the weekend.
+    - cron: "17 4 * * 5"
   push:
     branches: [main]
   pull_request:
