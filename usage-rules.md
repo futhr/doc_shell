@@ -378,6 +378,11 @@ record and projected relationships count toward `max_page_bytes`.
   the same `SiteSearchEntry` records and return local assets plus inert query
   metadata.
 
+- Pass complete `SiteSearchEntry` structs with their original keys. To
+  add metadata, define a custom adapter contract. For JSON queries use
+  public atom or string filter keys, never both forms of the same key
+  in one map. Each entry in an audience list must be valid UTF-8.
+
 - Use `query(records, query, filters)` for the default limits. DocShell 2.1 adds
   `query(records, query, filters, limits: ...)` and `build(records, limits: ...)`.
   Use `Presentation.Limits` or positive overrides. The adapter checks the

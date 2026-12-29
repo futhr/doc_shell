@@ -1021,6 +1021,38 @@ defmodule DocShell.Presentation.SiteProjectorTest do
                export(site, HtmlRenderer, search_options: [limits: [max_file_bytes: 1]])
     end
 
+    test "the exact published search file fits and a one-byte reduction preserves the site" do
+      assert {:ok, site} = project(declaration())
+      destination = Path.join(tmp_dir!("site-search-limit"), "published")
+      records = site.search
+      assert length(records) > 1
+      assert Enum.any?(records, & &1.section)
+      assert {:ok, output} = SearchAdapter.JSON.build(records)
+      assert [%Asset{bytes: bytes}] = output.assets
+      limit = byte_size(bytes)
+
+      for resource <- [:max_file_bytes, :max_output_bytes] do
+        options = [destination: destination, search_options: [limits: [{resource, limit}]]]
+        assert {:ok, _} = export(site, HtmlRenderer, options)
+        path = Path.join(destination, "docs/search-index.json")
+        assert File.read!(path) == bytes
+        assert Enum.map(Jason.decode!(bytes)["records"], & &1["id"]) == Enum.map(records, & &1.id)
+
+        marker = Path.join(destination, "last-success")
+        File.write!(marker, "previous")
+        smaller = limit - 1
+
+        assert {:error, {:site_limit, ^resource, ^limit, ^smaller}} =
+                 export(site, HtmlRenderer,
+                   destination: destination,
+                   search_options: [limits: [{resource, smaller}]]
+                 )
+
+        assert File.read!(path) == bytes
+        assert File.read!(marker) == "previous"
+      end
+    end
+
     test "publishes a bounded deterministic tree under a base path" do
       assert {:ok, site} = project(declaration())
       destination = tmp_dir!("static-site")

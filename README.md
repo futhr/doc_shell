@@ -471,6 +471,15 @@ Static export caps `search_options: [limits: ...]` at the export limits.
 Custom adapters receive their options unchanged. The exporter checks the
 assets they return against its output limits.
 
+Pass complete `SiteSearchEntry` structs. The built-in adapter rejects
+missing or unexpected fields. Filter maps can use atom or string keys.
+Use just one spelling of each filter, such as `%{locale: "en"}`.
+
+On small indexes the adapter can skip counting individual escapes. Each
+input byte needs at most six JSON bytes. If that worst case fits, the
+index fits. Near a limit, the adapter counts the escapes. Before returning an
+asset, it also checks the actual encoded size.
+
 The [site publication notebook](notebooks/site-publication.livemd) is a complete
 executable example with a small host source and renderer.
 

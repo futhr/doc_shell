@@ -6,8 +6,9 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
   `query/4` defines the portable substring and filter behavior without requiring
   a hosted service. Both entry points admit the represented JSON corpus against
   finite presentation limits before scanning repeated text or encoding records.
-  The default corpus ceiling is 32 MiB; hosts can explicitly raise it through
-  `:limits`. Export also enforces the aggregate output ceiling.
+  The default corpus ceiling is 32 MiB. Hosts can explicitly raise it through
+  `:limits`. Export also enforces the aggregate output ceiling. Records must
+  have exactly the fields of `DocShell.Presentation.SiteSearchEntry`.
   """
 
   @behaviour DocShell.Presentation.SearchAdapter
@@ -32,8 +33,9 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
              "schema_version" => "doc-shell-search/v1",
              "records" => records
            }),
-         :ok <- Limits.check(limits, :max_file_bytes, :erlang.iolist_size(iodata)),
-         :ok <- Limits.check(limits, :max_output_bytes, :erlang.iolist_size(iodata)) do
+         size = :erlang.iolist_size(iodata),
+         :ok <- Limits.check(limits, :max_file_bytes, size),
+         :ok <- Limits.check(limits, :max_output_bytes, size) do
       bytes = :erlang.iolist_to_binary(iodata)
 
       {:ok,
@@ -56,10 +58,17 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
   @doc """
   Queries admitted records with deterministic case-insensitive substring matching.
 
-  The third argument remains the public filters map or keyword list. The fourth
+  Search uses NFC followed by `String.downcase/1`. A match in the title
+  adds four points, the section two and the body one. The highest score
+  comes first. Ties and empty queries use UTF-8 byte order by route,
+  then ID. A reader should apply any result limit after sorting.
+
+  Pass filters as a map or keyword list. Map keys may be atoms or strings.
+  A map with both spellings of a filter is ambiguous and returns an error.
+  Audience lists must contain valid UTF-8 strings. The fourth argument
   accepts `:limits` as a `Limits` value or positive keyword overrides. The
   represented corpus must fit `:max_file_bytes`, including for empty queries or
-  filters that select no records; query admission does not encode the corpus.
+  filters that select no records. Query admission does not encode the corpus.
   """
   @spec query([SiteSearchEntry.t()], String.t(), map() | keyword(), keyword()) ::
           {:ok, [SiteSearchEntry.t()]} | {:error, term()}
@@ -72,15 +81,7 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
          {:ok, filters} <- normalize_filters(filters) do
       needle = normalize_text(query)
 
-      matches =
-        records
-        |> Enum.filter(&matches_filters?(&1, filters))
-        |> Enum.map(&{score(&1, needle), &1})
-        |> Enum.filter(&(elem(&1, 0) > 0 or needle == ""))
-        |> Enum.sort_by(fn {score, record} -> {-score, record.route, record.id} end)
-        |> Enum.map(&elem(&1, 1))
-
-      {:ok, matches}
+      {:ok, matches(records, filters, needle)}
     else
       false -> {:error, {:invalid_search_query, query}}
       {:error, _} = error -> error
@@ -148,21 +149,39 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
   end
 
   defp normalize_filters(filters) when is_map(filters) do
-    normalized = Map.new(filters, fn {key, value} -> {to_string(key), value} end)
+    Enum.reduce_while(filters, {:ok, %{}}, fn {key, value}, {:ok, acc} ->
+      name = if is_atom(key), do: Atom.to_string(key), else: key
 
-    if Map.keys(normalized) -- @filters == [] and Enum.all?(normalized, &valid_filter?/1),
-      do: {:ok, normalized},
-      else: {:error, {:invalid_search_filters, filters}}
+      if name in @filters and not Map.has_key?(acc, name) and valid_filter?(name, value),
+        do: {:cont, {:ok, Map.put(acc, name, value)}},
+        else: {:halt, {:error, {:invalid_search_filters, filters}}}
+    end)
   end
 
   defp normalize_filters(filters), do: {:error, {:invalid_search_filters, filters}}
 
-  defp valid_filter?({_, value}) when is_binary(value), do: String.valid?(value)
+  defp valid_filter?(_, value) when is_binary(value), do: String.valid?(value)
+  defp valid_filter?("audience", values), do: valid_strings?(values)
+  defp valid_filter?(_, _), do: false
 
-  defp valid_filter?({"audience", values}) when is_list(values),
-    do: Enum.all?(values, &is_binary/1)
+  defp matches(records, filters, "") do
+    records
+    |> Enum.filter(&matches_filters?(&1, filters))
+    |> Enum.sort_by(&{&1.route, &1.id})
+  end
 
-  defp valid_filter?(_), do: false
+  defp matches(records, filters, needle) do
+    scored =
+      for record <- records,
+          matches_filters?(record, filters),
+          weight = score(record, needle),
+          weight > 0,
+          do: {weight, record}
+
+    scored
+    |> Enum.sort_by(fn {weight, record} -> {-weight, record.route, record.id} end)
+    |> Enum.map(&elem(&1, 1))
+  end
 
   defp matches_filters?(record, filters) do
     Enum.all?(filters, fn
@@ -175,8 +194,6 @@ defmodule DocShell.Presentation.SearchAdapter.JSON do
 
   defp audience?(value, audiences) when is_list(audiences), do: value in audiences
   defp audience?(value, audience), do: value == audience
-
-  defp score(_, ""), do: 1
 
   defp score(record, needle) do
     field_score(record.title, needle, 4) +

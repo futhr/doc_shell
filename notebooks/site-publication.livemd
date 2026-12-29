@@ -330,6 +330,28 @@ match in the same order.
   )
 ```
 
+How small can that limit be? Read the actual search asset so that quotes,
+control characters, commas and the surrounding object all count. The same
+query fits at that size. Reducing the limit by one byte must fail.
+
+```elixir
+search_bytes = destination |> Path.join("docs/search-index.json") |> File.read!() |> byte_size()
+one_short = search_bytes - 1
+
+lookup = fn limit ->
+  DocShell.Presentation.SearchAdapter.JSON.query(
+    site.search,
+    "validated",
+    %{"locale" => "en"},
+    limits: [max_file_bytes: limit]
+  )
+end
+
+{:ok, ^matches} = lookup.(search_bytes)
+{:error, {:site_limit, :max_file_bytes, ^search_bytes, ^one_short}} = lookup.(one_short)
+IO.puts("The search index uses #{search_bytes} bytes.")
+```
+
 The built-in adapter checks corpus size even for empty queries. `build/2`
 also checks `max_output_bytes`. Static export caps built-in search overrides
 at its own limits. Custom adapters receive their options unchanged.

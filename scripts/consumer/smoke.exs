@@ -2,6 +2,7 @@ alias DocShell.Generate.Collection
 alias DocShell.Generate.OpenApi
 alias DocShell.Generate.OpenApi.Adapters.AshOaskit
 alias DocShell.Json.Canonical
+alias DocShell.Presentation.SearchAdapter.JSON
 
 defmodule ConsumerSiteSource do
   @behaviour DocShell.Presentation.SiteSource
@@ -136,6 +137,16 @@ site_dir = Path.join(File.cwd!(), "site")
 
 "doc-shell-static-site/v1" = site_manifest["schema_version"]
 true = File.regular?(Path.join(site_dir, "docs/start/index.html"))
+false = Code.ensure_loaded?(Sequent)
+[_ | _] = site.search
+index = File.read!(Path.join(site_dir, "docs/search-index.json"))
+size = byte_size(index)
+short = size - 1
+{:ok, %{assets: [%{bytes: ^index}]}} = JSON.build(site.search, limits: [max_file_bytes: size])
+
+{:error, {:site_limit, :max_file_bytes, ^size, ^short}} =
+  JSON.query(site.search, "", %{}, limits: [max_file_bytes: short])
+
 {:ok, _fixture} = DocShell.Presentation.Conformance.fixture()
 
 integration = System.fetch_env!("DOC_SHELL_INTEGRATION")

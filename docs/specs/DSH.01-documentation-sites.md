@@ -521,6 +521,31 @@ produce a segmented index such as Pagefind, but they must consume the same
 records, retain filters, run only during the build, and leave no hosted-service
 dependency.
 
+For `unicode-substring/v1`, normalize each field and the query to NFC,
+then apply Elixir's default `String.downcase/1` without language-specific
+or contextual casing. For example, `ΟΣ` becomes `οσ`. Award four points for
+a title match, two for a section and one for the body, once per field.
+Return positive scores in descending order. An empty query selects every
+filtered record with equal weight. Break ties by route and then ID in
+ascending UTF-8 byte order. Preserve input order for equal keys.
+
+The JSON adapter accepts exactly the declared `SiteSearchEntry` fields,
+including defaults for optional values. A missing, replaced or extra
+field must yield `:invalid_search_records`. A filter map may use public
+atom or string keys. Reject a map that supplies both spellings of a key.
+Reject non-text audience members, malformed lists and invalid UTF-8.
+Keyword arguments keep their existing last-value behavior.
+
+Count the JSON envelope, separators, keys and values before scanning
+repeated text. For valid inputs preserve the first failing byte count
+and resource, checking the file before the aggregate at each step.
+The minimum counts each input byte once. An input byte takes at most
+six encoded bytes. If that upper bound fits every active ceiling, query
+admission may skip the escape scan. Otherwise count escapes exactly.
+Export must independently check the final byte length. Verify both
+limits at the exact encoded size and one byte below on a complete site.
+On failure preserve the previous publication.
+
 A renderer presents keyboard-operable search with a labelled dialog, visible
 query state, grouped results, matched section context, no-results state, and
 Escape/arrow/Enter behavior. Search must remain usable on the static site with

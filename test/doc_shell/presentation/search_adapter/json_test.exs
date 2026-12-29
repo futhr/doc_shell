@@ -24,6 +24,20 @@ defmodule DocShell.Presentation.SearchAdapter.JSONTest do
     end
   end
 
+  test "matching uses context-free lowercase and breaks ties by UTF-8 bytes" do
+    records =
+      for {route, id} <- [{"/z/", "🍎"}, {"/z/", "\uE000"}, {"/a/", "a"}, {"/Z/", "A"}] do
+        %{record() | route: route, id: id, title: "ΟΣ", text: "Cafe\u0301"}
+      end
+
+    for query <- ["", "σ", "ΟΣ", "CAFÉ"] do
+      assert {:ok, matches} = JSON.query(records, query)
+      assert Enum.map(matches, & &1.id) == ["A", "a", "\uE000", "🍎"]
+    end
+
+    assert {:ok, []} = JSON.query(records, "ς")
+  end
+
   test "every emitted metadata field contributes to admission" do
     {:ok, baseline} = Canonical.encode(envelope([record()]))
     maximum = byte_size(baseline) + 128
@@ -43,6 +57,18 @@ defmodule DocShell.Presentation.SearchAdapter.JSONTest do
                  limits: [max_file_bytes: maximum]
                )
     end
+  end
+
+  test "the worst-case escape expansion requires all six bytes" do
+    records = [%{record() | text: String.duplicate(<<0>>, 4096)}]
+    {:ok, actual} = Canonical.encode(envelope(records))
+    limit = 5 * (byte_size(actual) - 5 * 4096)
+    assert limit < byte_size(actual)
+
+    assert {:error, {:site_limit, :max_file_bytes, n, ^limit}} =
+             JSON.query(records, "", %{}, limits: [max_file_bytes: limit])
+
+    assert n > limit
   end
 
   test "small admitted limits refuse before repeated UTF-8 validation" do
@@ -102,6 +128,33 @@ defmodule DocShell.Presentation.SearchAdapter.JSONTest do
              JSON.query(records, "term", %{locale: "en"}, limits: [max_file_bytes: 1_000_000])
 
     assert {:error, {:invalid_search_filters, _}} = JSON.query(records, "", limits: [])
+  end
+
+  test "a struct tag does not authorize missing, replaced or extra field names" do
+    for field <- Map.keys(Map.from_struct(record())),
+        changed <- [
+          Map.delete(record(), field),
+          Map.put(record(), :other, "extra"),
+          record() |> Map.delete(field) |> Map.put(:other, "replacement")
+        ] do
+      assert {:error, :invalid_search_records} = JSON.build([changed])
+      assert {:error, :invalid_search_records} = JSON.query([changed], "")
+    end
+  end
+
+  test "only public unambiguous keys and valid strings can filter a corpus" do
+    for filters <- [
+          %{{:locale} => "en"},
+          %{"locale" => "fr", locale: "en"},
+          %{audience: [<<255>>]},
+          %{audience: ["one" | :invalid]}
+        ] do
+      assert {:error, {:invalid_search_filters, ^filters}} = JSON.query([record()], "", filters)
+    end
+
+    entry = %{record() | locale: "en"}
+    assert {:ok, [^entry]} = JSON.query([entry], "", %{"locale" => "en"})
+    assert {:ok, [^entry]} = JSON.query([entry], "", locale: "fr", locale: "en")
   end
 
   test "invalid limits, unsupported options and malformed optional fields return checked errors" do
