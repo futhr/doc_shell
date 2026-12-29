@@ -3,6 +3,8 @@ Benchmark
 Site projection includes page admission, anchor and link resolution,
 navigation, search, and digests. Static export includes rendering,
 search serialization, link validation, staged writes, and replacement.
+The empty query admits and orders every record. The index build measures
+admission and canonical encoding without touching the destination.
 The destination is reused to measure the normal replacement path. Memory
 figures are BEAM allocations reported by Benchee, not peak resident memory.
 
@@ -23,13 +25,13 @@ Benchmark suite executing on the following system:
     <td>macOS</td>
   </tr><tr>
     <th style="white-space: nowrap">CPU Information</th>
-    <td style="white-space: nowrap">Apple M4 Max</td>
+    <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">16</td>
+    <td style="white-space: nowrap">4</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
-    <td style="white-space: nowrap">128 GB</td>
+    <td style="white-space: nowrap">48 GB</td>
   </tr><tr>
     <th style="white-space: nowrap">Elixir Version</th>
     <td style="white-space: nowrap">1.20.4</td>
@@ -75,21 +77,39 @@ Run Time
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap; text-align: right">20.26 K</td>
+    <td style="white-space: nowrap; text-align: right">0.0494 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.21%</td>
+    <td style="white-space: nowrap; text-align: right">0.0481 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.0653 ms</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">1.96 K</td>
+    <td style="white-space: nowrap; text-align: right">0.51 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;21.91%</td>
+    <td style="white-space: nowrap; text-align: right">0.49 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.90 ms</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap; text-align: right">147.48</td>
-    <td style="white-space: nowrap; text-align: right">6.78 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9.83%</td>
-    <td style="white-space: nowrap; text-align: right">6.62 ms</td>
-    <td style="white-space: nowrap; text-align: right">9.58 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.170 K</td>
+    <td style="white-space: nowrap; text-align: right">5.88 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.89%</td>
+    <td style="white-space: nowrap; text-align: right">5.76 ms</td>
+    <td style="white-space: nowrap; text-align: right">8.00 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">2.15</td>
-    <td style="white-space: nowrap; text-align: right">465.45 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;122.95%</td>
-    <td style="white-space: nowrap; text-align: right">83.53 ms</td>
-    <td style="white-space: nowrap; text-align: right">1419.24 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.0635 K</td>
+    <td style="white-space: nowrap; text-align: right">15.75 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.47%</td>
+    <td style="white-space: nowrap; text-align: right">14.41 ms</td>
+    <td style="white-space: nowrap; text-align: right">28.53 ms</td>
   </tr>
 
 </table>
@@ -103,15 +123,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap;text-align: right">147.48</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap;text-align: right">20.26 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">1.96 K</td>
+    <td style="white-space: nowrap; text-align: right">10.35x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap; text-align: right">0.170 K</td>
+    <td style="white-space: nowrap; text-align: right">119.17x</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">2.15</td>
-    <td style="white-space: nowrap; text-align: right">68.64x</td>
+    <td style="white-space: nowrap; text-align: right">0.0635 K</td>
+    <td style="white-space: nowrap; text-align: right">319.14x</td>
   </tr>
 
 </table>
@@ -127,14 +159,24 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap">12.06 MB</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap">0.0879 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap">0.93 MB</td>
+    <td>10.53x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap">12.06 MB</td>
+    <td>137.11x</td>
+  </tr>
+    <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap">10.73 MB</td>
-    <td>0.89x</td>
+    <td style="white-space: nowrap">9.91 MB</td>
+    <td>112.64x</td>
   </tr>
 </table>
 
@@ -155,21 +197,39 @@ Run Time
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap; text-align: right">2079.23</td>
+    <td style="white-space: nowrap; text-align: right">0.48 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.24%</td>
+    <td style="white-space: nowrap; text-align: right">0.47 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.61 ms</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">158.95</td>
+    <td style="white-space: nowrap; text-align: right">6.29 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;19.69%</td>
+    <td style="white-space: nowrap; text-align: right">6.13 ms</td>
+    <td style="white-space: nowrap; text-align: right">10.54 ms</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap; text-align: right">9.58</td>
-    <td style="white-space: nowrap; text-align: right">104.40 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;66.46%</td>
-    <td style="white-space: nowrap; text-align: right">83.56 ms</td>
-    <td style="white-space: nowrap; text-align: right">418.33 ms</td>
+    <td style="white-space: nowrap; text-align: right">16.67</td>
+    <td style="white-space: nowrap; text-align: right">59.99 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;17.03%</td>
+    <td style="white-space: nowrap; text-align: right">54.79 ms</td>
+    <td style="white-space: nowrap; text-align: right">90.03 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">4.70</td>
-    <td style="white-space: nowrap; text-align: right">212.73 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;16.29%</td>
-    <td style="white-space: nowrap; text-align: right">202.64 ms</td>
-    <td style="white-space: nowrap; text-align: right">361.92 ms</td>
+    <td style="white-space: nowrap; text-align: right">8.04</td>
+    <td style="white-space: nowrap; text-align: right">124.40 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.72%</td>
+    <td style="white-space: nowrap; text-align: right">118.01 ms</td>
+    <td style="white-space: nowrap; text-align: right">168.54 ms</td>
   </tr>
 
 </table>
@@ -183,15 +243,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap;text-align: right">9.58</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap;text-align: right">2079.23</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">158.95</td>
+    <td style="white-space: nowrap; text-align: right">13.08x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap; text-align: right">16.67</td>
+    <td style="white-space: nowrap; text-align: right">124.73x</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">4.70</td>
-    <td style="white-space: nowrap; text-align: right">2.04x</td>
+    <td style="white-space: nowrap; text-align: right">8.04</td>
+    <td style="white-space: nowrap; text-align: right">258.65x</td>
   </tr>
 
 </table>
@@ -207,14 +279,24 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap">120.49 MB</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap">0.86 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap">9.24 MB</td>
+    <td>10.69x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap">120.49 MB</td>
+    <td>139.41x</td>
+  </tr>
+    <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap">104.71 MB</td>
-    <td>0.87x</td>
+    <td style="white-space: nowrap">96.96 MB</td>
+    <td>112.18x</td>
   </tr>
 </table>
 
@@ -235,21 +317,39 @@ Run Time
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap; text-align: right">179.64</td>
+    <td style="white-space: nowrap; text-align: right">5.57 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;28.75%</td>
+    <td style="white-space: nowrap; text-align: right">5.25 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.68 ms</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">25.77</td>
+    <td style="white-space: nowrap; text-align: right">38.80 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.46%</td>
+    <td style="white-space: nowrap; text-align: right">36.31 ms</td>
+    <td style="white-space: nowrap; text-align: right">63.80 ms</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap; text-align: right">2.38</td>
-    <td style="white-space: nowrap; text-align: right">419.44 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;33.76%</td>
-    <td style="white-space: nowrap; text-align: right">349.84 ms</td>
-    <td style="white-space: nowrap; text-align: right">772.57 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.65</td>
+    <td style="white-space: nowrap; text-align: right">376.96 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;38.40%</td>
+    <td style="white-space: nowrap; text-align: right">311.62 ms</td>
+    <td style="white-space: nowrap; text-align: right">677.54 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">1.14</td>
-    <td style="white-space: nowrap; text-align: right">876.05 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.08%</td>
-    <td style="white-space: nowrap; text-align: right">734.80 ms</td>
-    <td style="white-space: nowrap; text-align: right">1184.75 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.44</td>
+    <td style="white-space: nowrap; text-align: right">694.40 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;18.01%</td>
+    <td style="white-space: nowrap; text-align: right">652.95 ms</td>
+    <td style="white-space: nowrap; text-align: right">913.54 ms</td>
   </tr>
 
 </table>
@@ -263,15 +363,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap;text-align: right">2.38</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap;text-align: right">179.64</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap; text-align: right">25.77</td>
+    <td style="white-space: nowrap; text-align: right">6.97x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap; text-align: right">2.65</td>
+    <td style="white-space: nowrap; text-align: right">67.72x</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap; text-align: right">1.14</td>
-    <td style="white-space: nowrap; text-align: right">2.09x</td>
+    <td style="white-space: nowrap; text-align: right">1.44</td>
+    <td style="white-space: nowrap; text-align: right">124.74x</td>
   </tr>
 
 </table>
@@ -287,13 +399,23 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">SiteProjector.project/1</td>
-    <td style="white-space: nowrap">602.61 MB</td>
+    <td style="white-space: nowrap">SearchAdapter.JSON.query/4 (empty)</td>
+    <td style="white-space: nowrap">4.31 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
+    <td style="white-space: nowrap">SearchAdapter.JSON.build/2</td>
+    <td style="white-space: nowrap">46.18 MB</td>
+    <td>10.71x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">SiteProjector.project/1</td>
+    <td style="white-space: nowrap">602.61 MB</td>
+    <td>139.73x</td>
+  </tr>
+    <tr>
     <td style="white-space: nowrap">StaticExporter.export/1</td>
-    <td style="white-space: nowrap">522.57 MB</td>
-    <td>0.87x</td>
+    <td style="white-space: nowrap">484.07 MB</td>
+    <td>112.24x</td>
   </tr>
 </table>

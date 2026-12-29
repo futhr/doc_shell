@@ -74,6 +74,8 @@ try do
     Enum.map_join(counts, "\n", fn count ->
       site = inputs["#{count} pages"].site
       {:ok, search_output} = SearchAdapter.JSON.build(site.search)
+      {:ok, ordered} = SearchAdapter.JSON.query(site.search, "")
+      true = ordered == Enum.sort_by(site.search, &{&1.route, &1.id})
       search_bytes = Enum.sum(Enum.map(search_output.assets, &byte_size(&1.bytes)))
       metric_destination = Path.join(destination_root, "metrics-#{count}")
 
@@ -96,6 +98,8 @@ try do
   Site projection includes page admission, anchor and link resolution,
   navigation, search, and digests. Static export includes rendering,
   search serialization, link validation, staged writes, and replacement.
+  The empty query admits and orders every record. The index build measures
+  admission and canonical encoding without touching the destination.
   The destination is reused to measure the normal replacement path. Memory
   figures are BEAM allocations reported by Benchee, not peak resident memory.
 
@@ -106,6 +110,12 @@ try do
 
   Benchee.run(
     %{
+      "SearchAdapter.JSON.query/4 (empty)" => fn %{site: site} ->
+        {:ok, _} = SearchAdapter.JSON.query(site.search, "", %{}, [])
+      end,
+      "SearchAdapter.JSON.build/2" => fn %{site: site} ->
+        {:ok, _} = SearchAdapter.JSON.build(site.search, [])
+      end,
       "SiteProjector.project/1" => fn %{collection: collection} ->
         SiteProjector.project(
           collections: [collection],

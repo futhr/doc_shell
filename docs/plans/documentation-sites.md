@@ -109,6 +109,27 @@ otherwise qualified; package consumers and notebooks are separate executions.
 
 ## Executed automated evidence
 
+### Search index admission
+
+We compared the search adapter with 2.1.0 at every byte limit from one
+through two bytes past the encoded size for 82 small corpora. The 142,176
+comparisons covered emitted bytes, limit errors and filtered results.
+A complete site also published at the exact index size and retained its
+previous files when the limit was one byte smaller.
+
+The [four search laws](https://github.com/futhr/doc_shell/blob/main/verification/README.md)
+check the arithmetic behind skipping a second pass over string bytes.
+Each of three deliberate changes to the escape cost or cutoff produced
+a counterexample. The serializer comparisons check a separate question,
+whether the bytes we count agree with the bytes Jason writes.
+
+The 500-page [site benchmark](../../bench/output/site.md) generated 2,500
+records. A query returning all records took 5.25 ms at the median and
+allocated 4.31 MB. Encoding the index took 36.31 ms and 46.18 MB on the
+same machine. These figures describe one local run.
+
+### Earlier release qualification
+
 - DocShell full gate: 441 checks (16 doctests, 35 properties, 390 tests), 95.6%
   line coverage; compiler, optional-free compile, strict lint, docs/spec coverage,
   audits and Dialyzer pass on Elixir 1.20.4/OTP 29.0.4.
