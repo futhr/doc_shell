@@ -5,6 +5,19 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v2.1.1](https://github.com/futhr/doc_shell/compare/v2.1.0...v2.1.1) (2026-12-29)
+
+
+
+
+### Bug Fixes:
+
+* search: validate records and bound JSON escape costs by Tobias Bohwalli
+
+* deps: require patched YamlElixir and update Mint by Tobias Bohwalli
+
+* ci: update Ash and Plug for the Hex advisory gate by Tobias Bohwalli
+
 ## [v2.1.0](https://github.com/futhr/doc_shell/compare/v2.0.0...v2.1.0) (2026-12-14)
 
 
