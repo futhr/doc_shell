@@ -81,6 +81,32 @@ jobs:
           files: cover/excoveralls.json
           fail_ci_if_error: false
 
+  search_proofs:
+    name: Search byte limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    defaults:
+      run:
+        working-directory: verification
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          elixir-version: "1.20"
+          otp-version: "29"
+      - name: Check escape costs and admission bounds
+        run: |
+          mix deps.get --check-locked
+          mix hex.audit
+          mix format --check-formatted
+          mix compile --warnings-as-errors
+          mix sequent.setup
+          mix test --seed 23
+
   quality:
     name: Quality
     runs-on: ubuntu-latest
