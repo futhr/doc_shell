@@ -5,6 +5,15 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v2.1.2](https://github.com/futhr/doc_shell/compare/v2.1.1...v2.1.2) (2026-12-30)
+
+
+
+
+### Bug Fixes:
+
+* verification: pin Sequent to the 0.1.0-dev.1 release on Hex by Tobias Bohwalli
+
 ## [v2.1.1](https://github.com/futhr/doc_shell/compare/v2.1.0...v2.1.1) (2026-12-29)
 
 
