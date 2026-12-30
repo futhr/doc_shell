@@ -11,8 +11,7 @@ defmodule DocShell.Verification.MixProject do
         # The production search entry implements Jason.Encoder.
         {:jason, "~> 1.4", runtime: false},
         # Prove the escape and admission bounds without shipping a solver.
-        {:sequent,
-         github: "futhr/sequent", ref: "ffb4dbf6dd3db627fe24b10d736e457da47b4e8c", runtime: false}
+        {:sequent, "0.1.0-dev.1", runtime: false}
       ]
     ]
   end

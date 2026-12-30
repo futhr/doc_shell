@@ -1,4 +1,4 @@
 %{
   "jason": {:hex, :jason, "1.4.5", "2e3a008590b0b8d7388c20293e9dcc9cf3e5d642fd2a114e4cbbb52e595d940a", [:mix], [{:decimal, "~> 1.0 or ~> 2.0 or ~> 3.0", [hex: :decimal, repo: "hexpm", optional: true]}], "hexpm", "b0c823996102bcd0239b3c2444eb00409b72f6a140c1950bc8b457d836b30684"},
-  "sequent": {:git, "https://github.com/futhr/sequent.git", "ffb4dbf6dd3db627fe24b10d736e457da47b4e8c", [ref: "ffb4dbf6dd3db627fe24b10d736e457da47b4e8c"]},
+  "sequent": {:hex, :sequent, "0.1.0-dev.1", "fe22d2514d1b508f576b853eff86a91b548606448e3e78bb341a5279818c9197", [:mix], [], "hexpm", "7f14eec944cf6e7a9b7cb67834588b8153cf12fa7526aa7cd2d107a31bfc61d8"},
 }
